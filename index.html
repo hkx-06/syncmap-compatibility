@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SyncMap · 同频与回响｜双人相处波长与默契图谱</title>
-  <meta name="description" content="融合 MBTI、大五人格与心理学的双人相处波长与默契图谱（36题 / 72题双版本），探索彼此在认知节律、情绪回响与生活视角上的同频程度。" />
+  <meta name="description" content="融合 MBTI、大五人格与心理学的双人相处波长与默契图谱（36题 / 72题双版本），支持 0-100% 无极光谱调节、退出自动续答与一键导出给 AI 深度解读。" />
   <style>
     :root {
       --bg: #FAF7F2;
@@ -64,13 +64,14 @@
       -webkit-font-smoothing: antialiased;
     }
     .container { max-width: 900px; margin: 0 auto; padding: 28px 18px 60px; }
-    .fade-in { animation: fadeIn 220ms ease-out; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 200ms ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
     h1, h2, h3, p { margin: 0; }
     a { color: inherit; text-decoration: none; }
     .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
     .accent-label { font-size: 12px; font-weight: 600; color: var(--accent); }
+    .sage-label { font-size: 12px; font-weight: 600; color: var(--sage); }
     .title-xl { font-size: clamp(24px, 4vw, 31px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
     .title-lg { font-size: 19px; font-weight: 700; line-height: 1.35; }
     .title-md { font-size: 16px; font-weight: 700; line-height: 1.4; }
@@ -108,7 +109,9 @@
     }
     .card-highlight { border: 2px solid var(--accent); }
     .card-soft { background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 20px; }
-    .sub-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 13px 14px; }
+    .sub-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 13px 14px; transition: border-color 140ms ease, background-color 140ms ease; }
+    .pole-active-left { border-color: var(--accent); background: var(--accent-soft); }
+    .pole-active-right { border-color: var(--sage); background: var(--sage-soft); }
 
     .input, .textarea {
       width: 100%; padding: 11px 14px; border-radius: var(--radius-md);
@@ -136,37 +139,147 @@
     .btn-link:hover { text-decoration: underline; }
     .btn-full { width: 100%; }
 
-    /* Edition Selector Cards */
-    .edition-card {
-      text-align: left; padding: 14px 16px; border-radius: var(--radius-md);
+    .edition-card, .preset-btn {
+      text-align: left; padding: 13px 15px; border-radius: var(--radius-md);
       border: 1.5px solid var(--border-strong); background: var(--bg); color: var(--ink);
       cursor: pointer; font-family: inherit; transition: border-color 150ms ease, background-color 150ms ease;
     }
-    .edition-card:hover { border-color: var(--accent); }
-    .edition-card.active { border-color: var(--accent); background: var(--accent-soft); }
-
-    .preset-btn {
-      text-align: left; padding: 12px 14px; border-radius: var(--radius-md);
-      border: 1px solid var(--border-strong); background: var(--bg); color: var(--ink);
-      cursor: pointer; font-family: inherit; transition: border-color 150ms ease, background-color 150ms ease;
-    }
-    .preset-btn:hover { border-color: var(--accent); }
-    .preset-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+    .edition-card:hover, .preset-btn:hover { border-color: var(--accent); }
+    .edition-card.active, .preset-btn.active { border-color: var(--accent); background: var(--accent-soft); }
 
     .progress-track { width: 100%; height: 7px; border-radius: 999px; background: var(--border); overflow: hidden; }
-    .progress-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 260ms ease; }
+    .progress-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 240ms ease; }
 
-    .scale-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-    .scale-btn {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 13px 6px; border-radius: var(--radius-md); border: 1px solid var(--border-strong);
-      background: var(--bg); color: var(--ink); cursor: pointer; font-family: inherit;
-      transition: transform 120ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    /* =====================================================================
+       STEPLESS BI-DIRECTIONAL SPECTRUM SLIDER (0..100%)
+       ===================================================================== */
+    .spectrum-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 16px 14px;
     }
-    .scale-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
-    .scale-btn.active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
-    .scale-num { font-size: 16px; font-weight: 700; font-family: var(--font-mono); }
-    .scale-txt { font-size: 12px; margin-top: 3px; line-height: 1.2; text-align: center; }
+    .spectrum-readout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .spectrum-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      text-align: center;
+    }
+    .spectrum-track-wrap {
+      position: relative;
+      height: 34px;
+      display: flex;
+      align-items: center;
+    }
+    .spectrum-rail {
+      position: absolute;
+      left: 0; right: 0;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .spectrum-center-tick {
+      position: absolute;
+      top: 5px; bottom: 5px; left: 50%;
+      width: 2px;
+      transform: translateX(-50%);
+      background: var(--border-strong);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .spectrum-fill {
+      position: absolute;
+      top: 0; bottom: 0;
+      transition: background-color 120ms ease;
+    }
+    .stepless-input {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 34px;
+      background: transparent;
+      margin: 0;
+      position: relative;
+      z-index: 2;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+    .stepless-input:focus { outline: none; }
+    .stepless-input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 3.5px solid var(--accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      cursor: grab;
+      transition: transform 100ms ease, border-color 120ms ease;
+    }
+    .stepless-input::-webkit-slider-thumb:active {
+      transform: scale(1.12);
+      cursor: grabbing;
+    }
+    .stepless-input::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 3.5px solid var(--accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      cursor: grab;
+    }
+    .stepless-right::-webkit-slider-thumb { border-color: var(--sage); }
+    .stepless-right::-moz-range-thumb { border-color: var(--sage); }
+    .stepless-mid::-webkit-slider-thumb { border-color: var(--ink-muted); }
+    .stepless-mid::-moz-range-thumb { border-color: var(--ink-muted); }
+
+    .anchor-row {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+    }
+    .anchor-chip {
+      background: transparent;
+      border: none;
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: color 120ms ease, background-color 120ms ease;
+    }
+    .anchor-chip:hover {
+      color: var(--ink);
+      background: var(--surface-soft);
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+    .toggle-label input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
 
     .dots-wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
     .dot-btn {
@@ -232,338 +345,107 @@
       { id: 'commitment', short: '承诺与现实观', name: '长期承诺与婚姻现实蓝图', theory: 'Sternberg 爱情三角 · 承诺维度', weight: 0.10, desc: '低谷抗压、婚恋节奏、财产/生育观与定居成长蓝图。' }
     ];
 
-    // All 72 questions ordered cleanly by 8 chapters.
-    // tier: 'core' (36 items) | 'pro' (36 additional items for 72-question full edition)
-    // kind: 'align' (similarity matters) | 'health' (lower value = healthier) | 'attach' (anxiety/avoidance axis)
     const ALL_QUESTIONS = [
-      // ===================== 1. MBTI (8 core + 8 pro = 16) =====================
-      { key: 'mbti_ei_1', dim: 'mbti', sub: 'EI', tier: 'core', kind: 'align', topic: '社交与独处回血',
-        q: '忙碌一周或参加完聚会后，你通常如何恢复精力？',
-        left: '和朋友聊天、出门热闹让我越聊越精神', right: '需要安静独处放空来“回血”，一个人待着更舒服',
-        leftTag: '外向社交(E)', rightTag: '内向独处(I)' },
-      { key: 'mbti_ei_2', dim: 'mbti', sub: 'EI', tier: 'core', kind: 'align', topic: '压力时的倾诉习惯',
-        q: '遇到烦心事或工作压力很大时，你的第一反应是？',
-        left: '想立刻找信任的人说出来，边聊边理清思路', right: '先自己消化整理好情绪，理顺了再决定要不要说',
-        leftTag: '外化倾诉(E)', rightTag: '内化消化(I)' },
-      { key: 'mbti_ei_3', dim: 'mbti', sub: 'EI', tier: 'pro', kind: 'align', topic: '双人约会场景偏好',
-        q: '难得的周末两天，你更向往和伴侣怎么度过？',
-        left: '约上三五好友聚餐、逛市集或参加热闹的新鲜活动', right: '宅在家做饭看电影，或去人少安静的地方散步',
-        leftTag: '热闹体验(E)', rightTag: '静谧二人(I)' },
-      { key: 'mbti_ei_4', dim: 'mbti', sub: 'EI', tier: 'pro', kind: 'align', topic: '进入陌生社交圈的态度',
-        q: '陪伴侣去参加对方朋友的聚会（大家你都不太熟），你的状态是？',
-        left: '很快能自然搭话融入，觉得认识新朋友挺有意思', right: '会有点拘谨耗电，希望伴侣多陪在身边且别待太久',
-        leftTag: '自来熟融入(E)', rightTag: '慢热耗电(I)' },
-
-      { key: 'mbti_sn_1', dim: 'mbti', sub: 'SN', tier: 'core', kind: 'align', topic: '日常聊天频道',
-        q: '和伴侣聊天时，你更享受、更有共鸣的是哪类话题？',
-        left: '具体的生活日常、美食旅行、触手可及的近期计划', right: '天马行空的想法、人性心理、对未来的各种想象',
-        leftTag: '务实细节(S)', rightTag: '抽象灵感(N)' },
-      { key: 'mbti_sn_2', dim: 'mbti', sub: 'SN', tier: 'core', kind: 'align', topic: '重大决定依据',
-        q: '面对人生重要选择（如换城市、买房、转行）时，你更看重？',
-        left: '眼下看得见的条件、过往经验与现实可行性', right: '长远的可能性、直觉判断与内心的理想愿景',
-        leftTag: '现实稳健(S)', rightTag: '远景直觉(N)' },
-      { key: 'mbti_sn_3', dim: 'mbti', sub: 'SN', tier: 'pro', kind: 'align', topic: '看待浪漫与生活美学',
-        q: '以下哪种瞬间更能让你觉得“生活真美好”？',
-        left: '精致可口的一顿饭、整洁舒适的房间等具体感官享受', right: '一次触动灵魂的深夜哲思、共同构建关于未来的蓝图',
-        leftTag: '具象感官(S)', rightTag: '精神意象(N)' },
-      { key: 'mbti_sn_4', dim: 'mbti', sub: 'SN', tier: 'pro', kind: 'align', topic: '接收信息与沟通习惯',
-        q: '听对方讲一件事时，你通常更习惯对方怎么表达？',
-        left: '按时间顺序把具体事实、细节和结论说清楚', right: '先讲核心感觉、隐喻和背后的深层联系，跳跃点也听得懂',
-        leftTag: '具体条理(S)', rightTag: '跳跃联想(N)' },
-
-      { key: 'mbti_tf_1', dim: 'mbti', sub: 'TF', tier: 'core', kind: 'align', topic: '伴侣倾诉烦恼时的回应',
-        q: '当伴侣向你吐槽一件委屈的事，你本能上更倾向于？',
-        left: '帮 TA 客观分析前因后果，一起找出最优解决方案', right: '先抱抱 TA、站在 TA 这边共情，等情绪平复再说',
-        leftTag: '理性解题(T)', rightTag: '情感共情(F)' },
-      { key: 'mbti_tf_2', dim: 'mbti', sub: 'TF', tier: 'core', kind: 'align', topic: '分歧时的核心考量',
-        q: '两人意见不合需要讨论时，你内心更看重哪一点？',
-        left: '事情本身谁更有道理、原则和逻辑是否公平清晰', right: '彼此的感受有没有被照顾、关系氛围是否依然温暖',
-        leftTag: '原则逻辑(T)', rightTag: '关系感受(F)' },
-      { key: 'mbti_tf_3', dim: 'mbti', sub: 'TF', tier: 'pro', kind: 'align', topic: '给予伴侣诚实建议的方式',
-        q: '如果伴侣做了一个你觉得不太明智的决定，你通常会怎么说？',
-        left: '直接客观指出漏洞和风险，觉得真话才是为 TA 好', right: '先肯定 TA 的出发点，非常委婉地提醒可能的困难',
-        leftTag: '坦诚直谏(T)', rightTag: '顾及情绪(F)' },
-      { key: 'mbti_tf_4', dim: 'mbti', sub: 'TF', tier: 'pro', kind: 'align', topic: '被感动与被说服的触发点',
-        q: '在亲密关系里，什么更容易让你真正改变想法？',
-        left: '对方摆出清晰合理的逻辑、事实或利弊权衡', right: '对方真诚表达这件事务必关乎 TA 的委屈与在乎',
-        leftTag: '逻辑说服(T)', right: '情感触动(F)' },
-
-      { key: 'mbti_jp_1', dim: 'mbti', sub: 'JP', tier: 'core', kind: 'align', topic: '旅行与出行风格',
-        q: '一起安排一次几天以上的旅行，你更偏好的节奏是？',
-        left: '提前做好攻略、订好路线与时间，按计划走很安心', right: '只定大致方向，留出随性探索和临时改主意的空间',
-        leftTag: '计划有序(J)', rightTag: '随性弹性(P)' },
-      { key: 'mbti_jp_2', dim: 'mbti', sub: 'JP', tier: 'core', kind: 'align', topic: '日常事务秩序感',
-        q: '对待生活中的待办事项和日常安排，你的真实习惯是？',
-        left: '习惯尽早处理完，喜欢井井有条和确定感', right: '跟着当下的状态走，偶尔拖延或灵活调整也没关系',
-        leftTag: '确定执行(J)', rightTag: '灵活留白(P)' },
-      { key: 'mbti_jp_3', dim: 'mbti', sub: 'JP', tier: 'pro', kind: 'align', topic: '面对计划临时变动',
-        q: '原本约好的周末安排被突发情况打乱时，你的第一反应是？',
-        left: '会明显烦躁失落，需要重新确定一个清晰替代方案才舒服', right: '无所谓，顺势改去别的地方或宅着也挺新鲜有趣',
-        leftTag: '偏好掌控(J)', right: '随遇而安(P)' },
-      { key: 'mbti_jp_4', dim: 'mbti', sub: 'JP', tier: 'pro', kind: 'align', topic: '做日常小决定的节奏',
-        q: '面对“今晚吃什么/买哪款家电”这类日常决定，你倾向于？',
-        left: '尽快敲定收尾，讨厌事情一直悬而未决', right: '喜欢多看看保留选项，临到最后一刻再决定也没事',
-        leftTag: '果断敲定(J)', right: '保留弹性(P)' },
-
-      // ===================== 2. BIG FIVE (4 core + 4 pro = 8) =====================
-      { key: 'b5_stab_1', dim: 'big5', sub: 'STAB', tier: 'core', kind: 'health', topic: '情绪稳定性与内耗度',
-        q: '面对突发变故、压力或负面评价时，你的情绪状态通常是？',
-        left: '心态比较稳，能较快平复并把注意力拉回解决问题', right: '容易焦虑内耗或情绪起伏较大，需要较长时间缓过来',
-        leftTag: '情绪稳健', rightTag: '敏感易波动' },
-      { key: 'b5_stab_2', dim: 'big5', sub: 'STAB', tier: 'pro', kind: 'health', topic: '疲惫时的情绪外溢',
-        q: '当你工作很累、睡眠不足或心情低落时，容易迁怒到最亲近的人吗？',
-        left: '能较好地把外界压力和伴侣分开，很少无端发脾气', right: '电量见底时容易不耐烦、语气变冲，事后又有点懊悔',
-        leftTag: '情绪边界稳', right: '易情绪外溢' },
-      { key: 'b5_agree_1', dim: 'big5', sub: 'AGREE', tier: 'core', kind: 'health', topic: '沟通锋芒与温和度',
-        q: '在亲密关系里表达不同观点或不满时，你的风格更像？',
-        left: '温和体谅、顾及对方颜面，习惯留有余地地商量', right: '直接犀利、不绕弯子，觉得有问题就该一针见血指出',
-        leftTag: '温和体谅', rightTag: '直接犀利' },
-      { key: 'b5_agree_2', dim: 'big5', sub: 'AGREE', tier: 'pro', kind: 'health', topic: '对伴侣小毛病的包容度',
-        q: '面对伴侣一些无伤大雅的小缺点或生活习惯差异，你通常是？',
-        left: '抓大放小、比较宽容，觉得每个人都有可爱的不完美', right: '心里容易默默扣分或忍不住反复纠正，很难视而不见',
-        leftTag: '宽容接纳', rightTag: '高标准挑剔' },
-      { key: 'b5_consc_1', dim: 'big5', sub: 'CONSC', tier: 'core', kind: 'health', topic: '承诺兑现与生活靠谱度',
-        q: '对于答应伴侣的小事（如准时赴约、分担家务、记住托付），你通常是？',
-        left: '说到做到、记性很牢，极少让对方反复提醒或落空', right: '偶尔会忘记、临时变卦或拖到最后才处理',
-        leftTag: '高度靠谱', rightTag: '偶有随性疏漏' },
-      { key: 'b5_consc_2', dim: 'big5', sub: 'CONSC', tier: 'pro', kind: 'health', topic: '个人自律与目标执行',
-        q: '在工作、健康或理财等长期自我管理上，你的状态更接近？',
-        left: '自律有条理，定了目标会一步步稳扎稳打落实', right: '经常三分钟热度或靠灵感驱动，需要外界推一把',
-        leftTag: '自律稳健', rightTag: '随性波动' },
-      { key: 'b5_open_1', dim: 'big5', sub: 'OPEN', tier: 'core', kind: 'align', topic: '新鲜事物与观念开放度',
-        q: '对于没尝试过的食物、小众文化、新生活方式或不同观念，你的态度是？',
-        left: '充满好奇心，很享受和伴侣一起尝鲜、拓展认知边界', right: '更偏爱熟悉、稳妥、经过验证的生活习惯和舒适圈',
-        leftTag: '高度开放好奇', rightTag: '偏好熟悉稳妥' },
-      { key: 'b5_open_2', dim: 'big5', sub: 'OPEN', tier: 'pro', kind: 'align', topic: '审美、兴趣与思想深度',
-        q: '你在意和伴侣在音乐、电影、阅读或看待世界的方式上有精神共鸣吗？',
-        left: '非常在意，渴望在审美、书影与思想交流上深度共振', right: '不太强求兴趣一致，各自喜欢各自的、过好小日子就行',
-        leftTag: '追求精神审美共鸣', right: '兴趣各异也自在' },
-
-      // ===================== 3. ATTACHMENT (4 core + 4 pro = 8) =====================
-      { key: 'att_anx_1', dim: 'attachment', sub: 'ANX', tier: 'core', kind: 'attach', topic: '消息失联时的安全感',
-        q: '如果对方半天没回消息，且没有提前说在忙，你内心通常会？',
-        left: '觉得 TA 应该在忙自己的事，我安心做自己的就好', right: '容易反复看手机、胡思乱想，担心是不是冷淡或出事了',
-        leftTag: '笃定安心', rightTag: '敏感焦灼' },
-      { key: 'att_anx_2', dim: 'attachment', sub: 'ANX', tier: 'core', kind: 'attach', topic: '被爱确认的需求度',
-        q: '在亲密关系里，你对“经常确认对方在乎我”的需求程度是？',
-        left: '内心比较笃定，不需要频繁试探或反复确认', right: '很需要对方持续的回应与肯定，稍有冷落就容易不安',
-        leftTag: '内在笃定', rightTag: '高频确认' },
-      { key: 'att_anx_3', dim: 'attachment', sub: 'ANX', tier: 'pro', kind: 'attach', topic: '情绪细微变化的警觉度',
-        q: '如果伴侣某天语气比平时平淡了一点，你的第一直觉通常是？',
-        left: '大概率是 TA 累了或有别的烦心事，不会往自己身上归因', right: '立刻警铃大作，反复回想是不是自己说错了什么话',
-        leftTag: '平和不内耗', rightTag: '高度敏感警觉' },
-      { key: 'att_anx_4', dim: 'attachment', sub: 'ANX', tier: 'pro', kind: 'attach', topic: '争吵时的被抛弃恐惧',
-        q: '两人发生比较激烈的争吵时，你内心深处最害怕的是什么？',
-        left: '聚焦于把问题解决好，并不觉得吵架就会动摇感情根基', right: '很容易陷入“TA 是不是不爱我了/要离开我了”的恐慌',
-        leftTag: '根基笃定', right: '害怕被抛弃' },
-
-      { key: 'att_avo_1', dim: 'attachment', sub: 'AVO', tier: 'core', kind: 'attach', topic: '亲密距离与空间压力',
-        q: '当一段关系变得非常亲密、对方很依赖你时，你的真实感受是？',
-        left: '觉得温暖踏实，很享受彼此深度依靠与贴近的感觉', right: '有时会莫名感到压力或被束缚，想稍微拉开一点距离',
-        leftTag: '享受亲密', rightTag: '渴望退守空间' },
-      { key: 'att_avo_2', dim: 'attachment', sub: 'AVO', tier: 'core', kind: 'attach', topic: '暴露脆弱的意愿',
-        q: '当你内心真正脆弱、委屈或受挫时，你愿意向伴侣敞开吗？',
-        left: '愿意直接示弱、寻求安慰，相信伴侣会温柔接住我', right: '习惯自己消化硬扛，不太习惯在亲密的人面前显得脆弱',
-        leftTag: '愿意敞开', rightTag: '习惯独自扛' },
-      { key: 'att_avo_3', dim: 'attachment', sub: 'AVO', tier: 'pro', kind: 'attach', topic: '面对伴侣强烈情绪需求',
-        q: '当伴侣情绪很低落、非常渴望你长时间陪伴安抚时，你会？',
-        left: '自然而然想靠近抱住 TA，觉得被需要是一件很温暖的事', right: '虽然想帮 TA，但内心会有点不知所措、感到窒息或想逃避',
-        leftTag: '乐于深度承接', rightTag: '面对强需求想退缩' },
-      { key: 'att_avo_4', dim: 'attachment', sub: 'AVO', tier: 'pro', kind: 'attach', topic: '情感自我保护壁垒',
-        q: '在内心深处，你对“完全把一颗心交给另一个人”的态度是？',
-        left: '愿意全情信任与投入，相信亲密带来的是力量而不是软肋', right: '潜意识总会留三分余地，觉得靠自己才最安全、不会被伤',
-        leftTag: '全情信任投入', right: '保留防线自保' },
-
-      // ===================== 4. GOTTMAN CONFLICT (4 core + 4 pro = 8) =====================
-      { key: 'conf_crit_1', dim: 'conflict', sub: 'CRIT', tier: 'core', kind: 'health', topic: '表达不满的方式（温和 vs 指责）',
-        q: '当对方做了让你心里不舒服的事，你通常会怎么反应？',
-        left: '尽量温和、具体地说出我的感受和希望对方怎么做', right: '容易先憋在心里冷淡对方，或忍不住带刺指责“你总是这样”',
-        leftTag: '温和直说', rightTag: '指责或冷刺' },
-      { key: 'conf_pace_1', dim: 'conflict', sub: 'PACE', tier: 'core', kind: 'align', topic: '吵架后的沟通节奏',
-        q: '两人发生争执、情绪有点上头时，你更需要哪种处理方式？',
-        left: '希望尽快把话说开，带着隔阂过夜会非常难受', right: '需要先暂停各自冷静几小时，等情绪平复再理性谈',
-        leftTag: '当场聊开', rightTag: '先冷静再谈' },
-      { key: 'conf_def_1', dim: 'conflict', sub: 'DEF', tier: 'core', kind: 'health', topic: '面对批评的防御倾向',
-        q: '当伴侣认真指出你某件事做得不够好时，你的第一反应是？',
-        left: '虽然有点扎心，但能听进去并思考如何一起改善', right: '本能想先为自己辩解，或反过来指出对方也有问题',
-        leftTag: '开放接纳', rightTag: '容易防御反击' },
-      { key: 'conf_rep_1', dim: 'conflict', sub: 'REP', tier: 'core', kind: 'health', topic: '吵架后的破冰修复意愿',
-        q: '争执后气氛有点僵，你对“主动递台阶、缓和气氛”的态度是？',
-        left: '只要在乎这段关系，我愿意先软化态度、拉近距离', right: '觉得谁错谁该先低头，或者拉不下脸主动打破僵局',
-        leftTag: '主动修复', rightTag: '较难先低头' },
-      { key: 'conf_cont_2', dim: 'conflict', sub: 'CONT', tier: 'pro', kind: 'health', topic: '轻蔑讽刺与翻旧账风险',
-        q: '争吵到极度委屈或愤怒时，你会忍不住说狠话、讽刺挖苦或翻旧账吗？',
-        left: '心里有底线，再气也尽量就事论事、不戳对方痛处', right: '上头时容易口不择言、阴阳怪气，或把过去积怨全翻出来',
-        leftTag: '守住语言底线', right: '易说狠话翻旧账' },
-      { key: 'conf_stone_2', dim: 'conflict', sub: 'STONE', tier: 'pro', kind: 'health', topic: '冷战石墙与情绪断联',
-        q: '面对一时谈不拢的分歧，你容易进入“不回应、冷处理、关机失联”的状态吗？',
-        left: '哪怕需要暂停，也会明确告知回来谈的时间，绝不搞冷暴力', right: '烦透了就会彻底闭嘴冷战、甚至好几天不想理对方',
-        leftTag: '拒绝冷战石墙', right: '容易断联冷处理' },
-      { key: 'conf_empathy_2', dim: 'conflict', sub: 'REP', tier: 'pro', kind: 'health', topic: '冲突中接住对方示好的能力',
-        q: '正在气头上时，如果对方笨拙地递了个台阶（比如倒杯水、逗你笑），你会？',
-        left: '心里会立刻软化下来，顺着台阶一起把气氛缓和', right: '还在气头上时很难买账，觉得“问题没讲清前别来哄我”',
-        leftTag: '善接修复台阶', right: '气头难立刻消解' },
-      { key: 'conf_review_2', dim: 'conflict', sub: 'REP', tier: 'pro', kind: 'health', topic: '事后复盘与避免重演',
-        q: '一次大吵和好之后，你对“事后心平气和复盘一下怎么避免下次再吵”的态度？',
-        left: '很愿意，觉得复盘清楚才能让关系越吵越懂彼此', right: '不想再提，觉得既然翻篇了就别旧事重提破坏气氛',
-        leftTag: '主动复盘升级', right: '倾向翻篇不提' },
-
-      // ===================== 5. LOVE LANGUAGES & INTIMACY (4 core + 4 pro = 8) =====================
-      { key: 'love_wa_1', dim: 'love', sub: 'WORD_ACT', tier: 'core', kind: 'align', topic: '感受爱的主要通道',
-        q: '以下哪种瞬间，更能让你深切感受到“TA 真的很爱我”？',
-        left: '真诚的夸赞、直白说爱我、认真回应我的每句话', right: '默默把事办妥、生病时照顾我、用行动替我分担',
-        leftTag: '肯定言语', rightTag: '贴心行动' },
-      { key: 'love_time_1', dim: 'love', sub: 'TIME', tier: 'core', kind: 'align', topic: '理想日常陪伴浓度',
-        q: '你心目中理想的日常相处状态，更接近哪一种？',
-        left: '高浓度陪伴：经常黏在一起、深度聊天、共享每天琐事', right: '松弛陪伴：各忙各的热爱，同处一室互不打扰也很舒服',
-        leftTag: '高浓度陪伴', rightTag: '松弛独立陪伴' },
-      { key: 'love_touch_1', dim: 'love', sub: 'TOUCH', tier: 'core', kind: 'align', topic: '肢体亲密与拥抱安抚',
-        q: '在表达亲近或安慰彼此时，你对肢体接触（拥抱、牵手）的看重程度？',
-        left: '非常看重，一个拥抱或牵手比说一百句话都管用', right: '比较含蓄克制，更习惯用言语或行动表达关心',
-        leftTag: '热爱肢体亲密', rightTag: '表达较为含蓄' },
-      { key: 'love_ritual_1', dim: 'love', sub: 'RITUAL', tier: 'core', kind: 'align', topic: '仪式感与日常平淡',
-        q: '关于纪念日、节日礼物与浪漫仪式感，你内心真实的想法是？',
-        left: '很看重纪念日和小惊喜，这能让关系保持心动和被重视', right: '不太在意形式和节日，平时细水长流的踏实才最重要',
-        leftTag: '重视仪式惊喜', rightTag: '偏好平淡踏实' },
-      { key: 'love_chat_2', dim: 'love', sub: 'TIME', tier: 'pro', kind: 'align', topic: '每日分享欲与消息频率',
-        q: '平时白天各自上班/上学时，你期待的微信联系与分享频率是？',
-        left: '喜欢随时分享见闻、发照片报备日常，保持高频率在线感', right: '白天各自专注做事，晚上回家或睡前集中聊一会就够了',
-        leftTag: '高频随时分享', right: '低频集中联络' },
-      { key: 'love_public_2', dim: 'love', sub: 'WORD_ACT', tier: 'pro', kind: 'align', topic: '公开关系与社交认可感',
-        q: '关于在朋友圈、社交媒体或朋友面前公开秀恩爱、确认身份，你的态度是？',
-        left: '觉得公开承认与偶尔记录幸福很重要，能带来被珍视的安全感', right: '习惯低调保护隐私，感情是两个人的事，没必要发给外人看',
-        leftTag: '偏好公开认可', right: '偏好低调私密' },
-      { key: 'love_int_2', dim: 'love', sub: 'TOUCH', tier: 'pro', kind: 'align', topic: '亲密关系中的主动与表达',
-        q: '在身体亲密与浪漫氛围营造上，你更接近哪种状态？',
-        left: '需求较旺盛且愿意坦诚沟通偏好，重视身体亲密带来的联结', right: '偏慢热含蓄或需求相对平和，更看重精神默契与日常温柔',
-        leftTag: '高热情直白型', right: '慢热平和型' },
-      { key: 'love_gift_2', dim: 'love', sub: 'RITUAL', tier: 'pro', kind: 'align', topic: '挑礼物与制造心意的方式',
-        q: '送礼物或收礼物时，你更偏好哪一种方式？',
-        left: '喜欢对方悄悄观察我的喜好准备惊喜，在意那份“用心猜中”', right: '喜欢直接问清需要什么或一起去挑，实用不踩雷更开心',
-        leftTag: '浪漫惊喜派', right: '务实直选派' },
-
-      // ===================== 6. FAMILY OF ORIGIN (4 core + 4 pro = 8) =====================
-      { key: 'fam_expr_1', dim: 'family', sub: 'FAM_EXPR', tier: 'core', kind: 'align', topic: '原生家庭情感表达底色',
-        q: '在你的成长环境中，家人之间表达关心和爱的方式更接近？',
-        left: '温暖直白，习惯互相夸奖、拥抱和直接表达感谢', right: '含蓄克制甚至“刀子嘴豆腐心”，很少直白说爱或道歉',
-        leftTag: '温暖直白型', rightTag: '含蓄克制型' },
-      { key: 'fam_bound_1', dim: 'family', sub: 'FAM_BOUND', tier: 'core', kind: 'health', topic: '小家庭与原生家庭的边界',
-        q: '如果伴侣的想法和自己父母的意见发生冲突，你通常会如何站位？',
-        left: '明确以伴侣和两人的小家庭优先，主动做好父母的边界沟通', right: '很看重父母感受、不忍拂逆长辈，容易夹在中间左右为难',
-        leftTag: '小家庭优先', rightTag: '易受父母牵动' },
-      { key: 'fam_hol_1', dim: 'family', sub: 'FAM_HOLIDAY', tier: 'core', kind: 'align', topic: '亲戚人情与节假日安排',
-        q: '关于逢年过节走亲戚、频繁家庭聚会与人情往来，你的真实态度是？',
-        left: '觉得维系大家庭的热闹与人情很重要，愿意积极参与', right: '更看重二人自在轻松，希望尽量减少繁琐的人情社交负担',
-        leftTag: '重视大家庭往来', rightTag: '偏好精简小家庭' },
-      { key: 'fam_ref_1', dim: 'family', sub: 'FAM_REFLECT', tier: 'core', kind: 'health', topic: '原生家庭模式的自我觉察',
-        q: '你觉得自己对原生家庭带来的影响（好的或不好的习惯）觉察程度如何？',
-        left: '经常反思并有意识修正，不愿把原生家庭的伤或模式带给伴侣', right: '平时很少细想这些，情绪上来时可能会无意识沿用家人的处理方式',
-        leftTag: '高觉察成长', rightTag: '偏惯性延续' },
-      { key: 'fam_live_2', dim: 'family', sub: 'FAM_LIVE', tier: 'pro', kind: 'align', topic: '未来与父母的居住距离',
-        q: '关于长期生活后与双方父母的居住安排，你最理想的距离是？',
-        left: '同城保持“一碗汤的距离”或各自独立居住，互不干涉生活', right: '不排斥同住或非常高频串门，觉得一家人住一起互相照应热闹',
-        leftTag: '独立一碗汤距离', right: '接受同住高频往来' },
-      { key: 'fam_fin_2', dim: 'family', sub: 'FAM_BOUND', tier: 'pro', kind: 'health', topic: '对原生家庭的经济帮扶边界',
-        q: '组建小家庭后，若自己原生家庭需要较大额的经济支持，你的原则是？',
-        left: '必须和伴侣充分商量、以不影响小家庭正常生活为底线', right: '觉得自己挣的钱帮扶家里天经地义，很难对父母或兄弟姐妹说不',
-        leftTag: '协商有底线', right: '倾向无条件托底' },
-      { key: 'fam_shield_2', dim: 'family', sub: 'FAM_BOUND', tier: 'pro', kind: 'health', topic: '面对家人对伴侣的挑剔',
-        q: '如果自己父母私下对伴侣有些抱怨或指手画脚，你通常会？',
-        left: '当场温和坚定地维护伴侣，不把负能量原封不动转述给伴侣', right: '容易两头传话，或者劝伴侣“老人年纪大了你就多忍让一下”',
-        leftTag: '主动做防火墙', right: '易让伴侣委屈忍让' },
-      { key: 'fam_heal_2', dim: 'family', sub: 'FAM_REFLECT', tier: 'pro', kind: 'health', topic: '伴侣是否需要“弥补童年缺失”',
-        q: '你对亲密关系在自己人生中的心理定位，更接近哪一种？',
-        left: '两个相对完整独立的人并肩同行，互相滋养而不是彼此拯救', right: '潜意识渴望伴侣无条件包容治愈我过去所有的委屈与缺失',
-        leftTag: '并肩滋养型', right: '渴望被拯救补偿' },
-
-      // ===================== 7. VALUES & DAILY LIFE (4 core + 4 pro = 8) =====================
-      { key: 'val_money_1', dim: 'values', sub: 'MONEY', tier: 'core', kind: 'align', topic: '消费与储蓄金钱观',
-        q: '对于花钱和理财储蓄，你的观念更偏向哪一侧？',
-        left: '钱是用来提升当下幸福感的，愿意为体验和热爱买单', right: '看重长期储蓄、预算与安全垫，花钱比较理性克制',
-        leftTag: '体验享乐派', rightTag: '稳健储蓄派' },
-      { key: 'val_bound_1', dim: 'values', sub: 'BOUNDARY', tier: 'core', kind: 'align', topic: '关系融合度与个人隐私边界',
-        q: '进入稳定关系后，你对“个人隐私、朋友圈和独处边界”的看法是？',
-        left: '希望彼此高度融合透明，共享大部分社交与业余时间', right: '再亲密也要保留各自的独立空间、挚友和个人隐私',
-        leftTag: '高度融合透明', rightTag: '保持独立边界' },
-      { key: 'val_pace_1', dim: 'values', sub: 'PACE', tier: 'core', kind: 'align', topic: '未来 3-5 年人生节奏',
-        q: '畅想未来几年的生活，你内心更向往哪种状态？',
-        left: '稳定安稳的工作与节奏，把小日子经营得温暖舒适', right: '不断突破舒适圈、尝试新城市或新事业，追求变化成长',
-        leftTag: '安稳温暖派', rightTag: '探索突破派' },
-      { key: 'val_role_1', dim: 'values', sub: 'ROLE', tier: 'core', kind: 'align', topic: '生活与家庭责任分工',
-        q: '关于长期共同生活中的家务、经济与决策分担，你更认同？',
-        left: '无论性别，经济、家务和重要决策都应尽量平等共担', right: '按各自擅长与精力自然分工（如一方偏事业、一方偏生活）',
-        leftTag: '平等共担型', rightTag: '互补分工型' },
-      { key: 'val_fin_2', dim: 'values', sub: 'FIN_TRANS', tier: 'pro', kind: 'align', topic: '共同财务管理模式',
-        q: '步入同居或长期共同生活后，你最倾向于哪种管钱方式？',
-        left: '高度透明合并管理（或设立大比例共同账户统一规划）', right: '财务相对独立（按比例分摊共同开销，其余各自支配互不干涉）',
-        leftTag: '透明合并规划', right: 'AA独立支配' },
-      { key: 'val_clean_2', dim: 'values', sub: 'DAILY_CLEAN', tier: 'pro', kind: 'align', topic: '居家卫生与整洁标准',
-        q: '关于房间整洁度、碗筷什么时候洗、物品怎么收纳，你的真实标准是？',
-        left: '标准较高，喜欢家里一尘不染、东西物归原位，乱了会烦躁', right: '比较随性自在，只要整体过得去，乱一点或明天再收拾也没事',
-        leftTag: '高标准整洁派', right: '随性舒适派' },
-      { key: 'val_sleep_2', dim: 'values', sub: 'DAILY_SLEEP', tier: 'pro', kind: 'align', topic: '日常作息与生活节律',
-        q: '在睡眠作息与日常时间节律上，你更接近哪一种？',
-        left: '规律早睡早起派，喜欢清晨的安静和按时吃饭睡觉', right: '夜猫子弹性派，熬夜追剧/玩游戏/睡懒觉让我觉得很解压',
-        leftTag: '规律早睡派', right: '弹性夜猫派' },
-      { key: 'val_opp_2', dim: 'values', sub: 'OPP_BOUND', tier: 'pro', kind: 'align', topic: '异性社交与边界尺度',
-        q: '恋爱或结婚后，你对“与异性朋友单独吃饭、高频私聊”的边界看法是？',
-        left: '边界非常严格，主动避嫌、不与异性单独私约是对伴侣的基本尊重', right: '相对宽松信任，只要坦诚透明、纯友谊聚会或聊天可以接受',
-        leftTag: '严格主动避嫌', right: '宽松信任社交' },
-
-      // ===================== 8. COMMITMENT & REALITY (4 core + 4 pro = 8) =====================
-      { key: 'com_res_1', dim: 'commitment', sub: 'RESILIENCE', tier: 'core', kind: 'health', topic: '现实考验与低谷抗压观',
-        q: '如果两人未来面临阶段性现实考验（如短期异地、一方职业低谷），你的态度是？',
-        left: '认定彼此就会一起扛过去，把困难当成并肩作战的阶段', right: '如果现实消耗过大或看不到清晰期限，我会比较理性地重新评估',
-        leftTag: '高韧性共渡', rightTag: '现实理性评估' },
-      { key: 'com_time_1', dim: 'commitment', sub: 'TIMELINE', tier: 'core', kind: 'align', topic: '长期承诺与婚姻节奏',
-        q: '对于“确立长期稳定关系或步入婚姻”这件事，你内心的期待更接近？',
-        left: '希望有清晰的时间表与确定归属，朝着组建家庭的方向稳步推进', right: '更看重当下的相处质量，顺其自然，不急于用形式或时间表绑定',
-        leftTag: '明确归属推进', rightTag: '顺其自然随缘' },
-      { key: 'com_kids_1', dim: 'commitment', sub: 'KIDS', tier: 'core', kind: 'align', topic: '下一代与生育期待',
-        q: '关于未来是否要孩子、组建三口/多口之家，你目前的倾向是？',
-        left: '比较期待拥有孩子，享受家庭热闹与养育陪伴的体验', right: '更偏爱自由的二人世界（倾向丁克或完全随缘，不强求生育）',
-        leftTag: '期待养育孩子', rightTag: '偏好二人世界' },
-      { key: 'com_grow_1', dim: 'commitment', sub: 'GROWTH', tier: 'core', kind: 'health', topic: '关系经营与保鲜观',
-        q: '当热恋期褪去、关系进入平淡日常后，你更认同哪句话？',
-        left: '好关系需要刻意学习沟通、定期复盘和持续投入经营', right: '真正合适的人应该轻松省力，需要刻意经营说明不够契合',
-        leftTag: '主动经营成长', rightTag: '自然契合优先' },
-      { key: 'com_city_2', dim: 'commitment', sub: 'CITY', tier: 'pro', kind: 'align', topic: '定居城市与地域弹性',
-        q: '关于未来定居哪座城市（留在大城市打拼 vs 回老家/宜居小城），你的倾向是？',
-        left: '倾向一线/新一线大城市，看重职业机会、视野与丰富生活', right: '倾向宜居二三线或离家近的城市，看重安逸性价比与生活质量',
-        leftTag: '大城进取派', right: '宜居安逸派' },
-      { key: 'com_asset_2', dim: 'commitment', sub: 'ASSET', tier: 'pro', kind: 'align', topic: '婚恋现实议题（房产/礼俗）沟通观',
-        q: '谈到买房加名、婚前财产、彩礼嫁妆等现实议题时，你的态度更接近？',
-        left: '把丑话说在前面、规则清晰透明，用法律和契约保护双方安全感', right: '更看重情分、信任与传统心意，觉得算得太清容易伤感情',
-        leftTag: '清晰契约透明', right: '重情分与心意' },
-      { key: 'com_edu_2', dim: 'commitment', sub: 'KIDS', tier: 'pro', kind: 'align', topic: '养育投入与生活方式权衡',
-        q: '（假设未来有孩子或养宠物）对于生活重心分配，你更认同？',
-        left: '夫妻/伴侣关系永远排第一位，不能因为孩子彻底失去二人世界', right: '愿意把大部分精力与资源倾注在家庭和下一代培养上',
-        leftTag: '伴侣优先型', right: '全心家庭投入型' },
-      { key: 'com_amb_2', dim: 'commitment', sub: 'GROWTH', tier: 'pro', kind: 'align', topic: '事业野心与生活平衡',
-        q: '如果伴侣进入事业冲刺期（经常加班、精力有限），你的真实感受会是？',
-        left: '非常理解欣赏有上进心的状态，我也会专注自己的目标互相成就', right: '如果长期缺乏陪伴与生活气息，我会觉得赚钱再多也失去幸福感',
-        leftTag: '事业冲刺共进', right: '陪伴生活优先' }
+      // 1. MBTI (16)
+      { key: 'mbti_ei_1', dim: 'mbti', sub: 'EI', tier: 'core', kind: 'align', topic: '社交与独处回血', q: '忙碌一周或参加完聚会后，你通常如何恢复精力？', left: '和朋友聊天、出门热闹让我越聊越精神', right: '需要安静独处放空来“回血”，一个人待着更舒服', leftTag: '外向社交(E)', rightTag: '内向独处(I)' },
+      { key: 'mbti_ei_2', dim: 'mbti', sub: 'EI', tier: 'core', kind: 'align', topic: '压力时的倾诉习惯', q: '遇到烦心事或工作压力很大时，你的第一反应是？', left: '想立刻找信任的人说出来，边聊边理清思路', right: '先自己消化整理好情绪，理顺了再决定要不要说', leftTag: '外化倾诉(E)', rightTag: '内化消化(I)' },
+      { key: 'mbti_ei_3', dim: 'mbti', sub: 'EI', tier: 'pro', kind: 'align', topic: '双人约会场景偏好', q: '难得的周末两天，你更向往和伴侣怎么度过？', left: '约上三五好友聚餐、逛市集或参加热闹的新鲜活动', right: '宅在家做饭看电影，或去人少安静的地方散步', leftTag: '热闹体验(E)', rightTag: '静谧二人(I)' },
+      { key: 'mbti_ei_4', dim: 'mbti', sub: 'EI', tier: 'pro', kind: 'align', topic: '进入陌生社交圈的态度', q: '陪伴侣去参加对方朋友的聚会（大家你都不太熟），你的状态是？', left: '很快能自然搭话融入，觉得认识新朋友挺有意思', right: '会有点拘谨耗电，希望伴侣多陪在身边且别待太久', leftTag: '自来熟融入(E)', rightTag: '慢热耗电(I)' },
+      { key: 'mbti_sn_1', dim: 'mbti', sub: 'SN', tier: 'core', kind: 'align', topic: '日常聊天频道', q: '和伴侣聊天时，你更享受、更有共鸣的是哪类话题？', left: '具体的生活日常、美食旅行、触手可及的近期计划', right: '天马行空的想法、人性心理、对未来的各种想象', leftTag: '务实细节(S)', rightTag: '抽象灵感(N)' },
+      { key: 'mbti_sn_2', dim: 'mbti', sub: 'SN', tier: 'core', kind: 'align', topic: '重大决定依据', q: '面对人生重要选择（如换城市、买房、转行）时，你更看重？', left: '眼下看得见的条件、过往经验与现实可行性', right: '长远的可能性、直觉判断与内心的理想愿景', leftTag: '现实稳健(S)', rightTag: '远景直觉(N)' },
+      { key: 'mbti_sn_3', dim: 'mbti', sub: 'SN', tier: 'pro', kind: 'align', topic: '看待浪漫与生活美学', q: '以下哪种瞬间更能让你觉得“生活真美好”？', left: '精致可口的一顿饭、整洁舒适的房间等具体感官享受', right: '一次触动灵魂的深夜哲思、共同构建关于未来的蓝图', leftTag: '具象感官(S)', rightTag: '精神意象(N)' },
+      { key: 'mbti_sn_4', dim: 'mbti', sub: 'SN', tier: 'pro', kind: 'align', topic: '接收信息与沟通习惯', q: '听对方讲一件事时，你通常更习惯对方怎么表达？', left: '按时间顺序把具体事实、细节和结论说清楚', right: '先讲核心感觉、隐喻和背后的深层联系，跳跃点也听得懂', leftTag: '具体条理(S)', rightTag: '跳跃联想(N)' },
+      { key: 'mbti_tf_1', dim: 'mbti', sub: 'TF', tier: 'core', kind: 'align', topic: '伴侣倾诉烦恼时的回应', q: '当伴侣向你吐槽一件委屈的事，你本能上更倾向于？', left: '帮 TA 客观分析前因后果，一起找出最优解决方案', right: '先抱抱 TA、站在 TA 这边共情，等情绪平复再说', leftTag: '理性解题(T)', rightTag: '情感共情(F)' },
+      { key: 'mbti_tf_2', dim: 'mbti', sub: 'TF', tier: 'core', kind: 'align', topic: '分歧时的核心考量', q: '两人意见不合需要讨论时，你内心更看重哪一点？', left: '事情本身谁更有道理、原则和逻辑是否公平清晰', right: '彼此的感受有没有被照顾、关系氛围是否依然温暖', leftTag: '原则逻辑(T)', rightTag: '关系感受(F)' },
+      { key: 'mbti_tf_3', dim: 'mbti', sub: 'TF', tier: 'pro', kind: 'align', topic: '给予伴侣诚实建议的方式', q: '如果伴侣做了一个你觉得不太明智的决定，你通常会怎么说？', left: '直接客观指出漏洞和风险，觉得真话才是为 TA 好', right: '先肯定 TA 的出发点，非常委婉地提醒可能的困难', leftTag: '坦诚直谏(T)', rightTag: '顾及情绪(F)' },
+      { key: 'mbti_tf_4', dim: 'mbti', sub: 'TF', tier: 'pro', kind: 'align', topic: '被感动与被说服的触发点', q: '在亲密关系里，什么更容易让你真正改变想法？', left: '对方摆出清晰合理的逻辑、事实或利弊权衡', right: '对方真诚表达这件事关乎 TA 的委屈与在乎', leftTag: '逻辑说服(T)', rightTag: '情感触动(F)' },
+      { key: 'mbti_jp_1', dim: 'mbti', sub: 'JP', tier: 'core', kind: 'align', topic: '旅行与出行风格', q: '一起安排一次几天以上的旅行，你更偏好的节奏是？', left: '提前做好攻略、订好路线与时间，按计划走很安心', right: '只定大致方向，留出随性探索和临时改主意的空间', leftTag: '计划有序(J)', rightTag: '随性弹性(P)' },
+      { key: 'mbti_jp_2', dim: 'mbti', sub: 'JP', tier: 'core', kind: 'align', topic: '日常事务秩序感', q: '对待生活中的待办事项和日常安排，你的真实习惯是？', left: '习惯尽早处理完，喜欢井井有条和确定感', right: '跟着当下的状态走，偶尔拖延或灵活调整也没关系', leftTag: '确定执行(J)', rightTag: '灵活留白(P)' },
+      { key: 'mbti_jp_3', dim: 'mbti', sub: 'JP', tier: 'pro', kind: 'align', topic: '面对计划临时变动', q: '原本约好的周末安排被突发情况打乱时，你的第一反应是？', left: '会明显烦躁失落，需要重新确定一个清晰替代方案才舒服', right: '无所谓，顺势改去别的地方或宅着也挺新鲜有趣', leftTag: '偏好掌控(J)', rightTag: '随遇而安(P)' },
+      { key: 'mbti_jp_4', dim: 'mbti', sub: 'JP', tier: 'pro', kind: 'align', topic: '做日常小决定的节奏', q: '面对“今晚吃什么/买哪款家电”这类日常决定，你倾向于？', left: '尽快敲定收尾，讨厌事情一直悬而未决', right: '喜欢多看看保留选项，临到最后一刻再决定也没事', leftTag: '果断敲定(J)', rightTag: '保留弹性(P)' },
+      // 2. Big Five (8)
+      { key: 'b5_stab_1', dim: 'big5', sub: 'STAB', tier: 'core', kind: 'health', topic: '情绪稳定性与内耗度', q: '面对突发变故、压力或负面评价时，你的情绪状态通常是？', left: '心态比较稳，能较快平复并把注意力拉回解决问题', right: '容易焦虑内耗或情绪起伏较大，需要较长时间缓过来', leftTag: '情绪稳健', rightTag: '敏感易波动' },
+      { key: 'b5_stab_2', dim: 'big5', sub: 'STAB', tier: 'pro', kind: 'health', topic: '疲惫时的情绪外溢', q: '当你工作很累、睡眠不足或心情低落时，容易迁怒到最亲近的人吗？', left: '能较好地把外界压力和伴侣分开，很少无端发脾气', right: '电量见底时容易不耐烦、语气变冲，事后又有点懊悔', leftTag: '情绪边界稳', rightTag: '易情绪外溢' },
+      { key: 'b5_agree_1', dim: 'big5', sub: 'AGREE', tier: 'core', kind: 'health', topic: '沟通锋芒与温和度', q: '在亲密关系里表达不同观点或不满时，你的风格更像？', left: '温和体谅、顾及对方颜面，习惯留有余地地商量', right: '直接犀利、不绕弯子，觉得有问题就该一针见血指出', leftTag: '温和体谅', rightTag: '直接犀利' },
+      { key: 'b5_agree_2', dim: 'big5', sub: 'AGREE', tier: 'pro', kind: 'health', topic: '对伴侣小毛病的包容度', q: '面对伴侣一些无伤大雅的小缺点或生活习惯差异，你通常是？', left: '抓大放小、比较宽容，觉得每个人都有可爱的不完美', right: '心里容易默默扣分或忍不住反复纠正，很难视而不见', leftTag: '宽容接纳', rightTag: '高标准挑剔' },
+      { key: 'b5_consc_1', dim: 'big5', sub: 'CONSC', tier: 'core', kind: 'health', topic: '承诺兑现与生活靠谱度', q: '对于答应伴侣的小事（如准时赴约、分担家务、记住托付），你通常是？', left: '说到做到、记性很牢，极少让对方反复提醒或落空', right: '偶尔会忘记、临时变卦或拖到最后才处理', leftTag: '高度靠谱', rightTag: '偶有随性疏漏' },
+      { key: 'b5_consc_2', dim: 'big5', sub: 'CONSC', tier: 'pro', kind: 'health', topic: '个人自律与目标执行', q: '在工作、健康或理财等长期自我管理上，你的状态更接近？', left: '自律有条理，定了目标会一步步稳扎稳打落实', right: '经常三分钟热度或靠灵感驱动，需要外界推一把', leftTag: '自律稳健', rightTag: '随性波动' },
+      { key: 'b5_open_1', dim: 'big5', sub: 'OPEN', tier: 'core', kind: 'align', topic: '新鲜事物与观念开放度', q: '对于没尝试过的食物、小众文化、新生活方式或不同观念，你的态度是？', left: '充满好奇心，很享受和伴侣一起尝鲜、拓展认知边界', right: '更偏爱熟悉、稳妥、经过验证的生活习惯和舒适圈', leftTag: '高度开放好奇', rightTag: '偏好熟悉稳妥' },
+      { key: 'b5_open_2', dim: 'big5', sub: 'OPEN', tier: 'pro', kind: 'align', topic: '审美、兴趣与思想深度', q: '你在意和伴侣在音乐、电影、阅读或看待世界的方式上有精神共鸣吗？', left: '非常在意，渴望在审美、书影与思想交流上深度共振', right: '不太强求兴趣一致，各自喜欢各自的、过好小日子就行', leftTag: '追求精神审美共鸣', rightTag: '兴趣各异也自在' },
+      // 3. Attachment (8)
+      { key: 'att_anx_1', dim: 'attachment', sub: 'ANX', tier: 'core', kind: 'attach', topic: '消息失联时的安全感', q: '如果对方半天没回消息，且没有提前说在忙，你内心通常会？', left: '觉得 TA 应该在忙自己的事，我安心做自己的就好', right: '容易反复看手机、胡思乱想，担心是不是冷淡或出事了', leftTag: '笃定安心', rightTag: '敏感焦灼' },
+      { key: 'att_anx_2', dim: 'attachment', sub: 'ANX', tier: 'core', kind: 'attach', topic: '被爱确认的需求度', q: '在亲密关系里，你对“经常确认对方在乎我”的需求程度是？', left: '内心比较笃定，不需要频繁试探或反复确认', right: '很需要对方持续的回应与肯定，稍有冷落就容易不安', leftTag: '内在笃定', rightTag: '高频确认' },
+      { key: 'att_anx_3', dim: 'attachment', sub: 'ANX', tier: 'pro', kind: 'attach', topic: '情绪细微变化的警觉度', q: '如果伴侣某天语气比平时平淡了一点，你的第一直觉通常是？', left: '大概率是 TA 累了或有别的烦心事，不会往自己身上归因', right: '立刻警铃大作，反复回想是不是自己说错了什么话', leftTag: '平和不内耗', rightTag: '高度敏感警觉' },
+      { key: 'att_anx_4', dim: 'attachment', sub: 'ANX', tier: 'pro', kind: 'attach', topic: '争吵时的被抛弃恐惧', q: '两人发生比较激烈的争吵时，你内心深处最害怕的是什么？', left: '聚焦于把问题解决好，并不觉得吵架就会动摇感情根基', right: '很容易陷入“TA 是不是不爱我了/要离开我了”的恐慌', leftTag: '根基笃定', rightTag: '害怕被抛弃' },
+      { key: 'att_avo_1', dim: 'attachment', sub: 'AVO', tier: 'core', kind: 'attach', topic: '亲密距离与空间压力', q: '当一段关系变得非常亲密、对方很依赖你时，你的真实感受是？', left: '觉得温暖踏实，很享受彼此深度依靠与贴近的感觉', right: '有时会莫名感到压力或被束缚，想稍微拉开一点距离', leftTag: '享受亲密', rightTag: '渴望退守空间' },
+      { key: 'att_avo_2', dim: 'attachment', sub: 'AVO', tier: 'core', kind: 'attach', topic: '暴露脆弱的意愿', q: '当你内心真正脆弱、委屈或受挫时，你愿意向伴侣敞开吗？', left: '愿意直接示弱、寻求安慰，相信伴侣会温柔接住我', right: '习惯自己消化硬扛，不太习惯在亲密的人面前显得脆弱', leftTag: '愿意敞开', rightTag: '习惯独自扛' },
+      { key: 'att_avo_3', dim: 'attachment', sub: 'AVO', tier: 'pro', kind: 'attach', topic: '面对伴侣强烈情绪需求', q: '当伴侣情绪很低落、非常渴望你长时间陪伴安抚时，你会？', left: '自然而然想靠近抱住 TA，觉得被需要是一件很温暖的事', right: '虽然想帮 TA，但内心会有点不知所措、感到窒息或想逃避', leftTag: '乐于深度承接', rightTag: '面对强需求想退缩' },
+      { key: 'att_avo_4', dim: 'attachment', sub: 'AVO', tier: 'pro', kind: 'attach', topic: '情感自我保护壁垒', q: '在内心深处，你对“完全把一颗心交给另一个人”的态度是？', left: '愿意全情信任与投入，相信亲密带来的是力量而不是软肋', right: '潜意识总会留三分余地，觉得靠自己才最安全、不会被伤', leftTag: '全情信任投入', rightTag: '保留防线自保' },
+      // 4. Gottman Conflict (8)
+      { key: 'conf_crit_1', dim: 'conflict', sub: 'CRIT', tier: 'core', kind: 'health', topic: '表达不满的方式（温和 vs 指责）', q: '当对方做了让你心里不舒服的事，你通常会怎么反应？', left: '尽量温和、具体地说出我的感受和希望对方怎么做', right: '容易先憋在心里冷淡对方，或忍不住带刺指责“你总是这样”', leftTag: '温和直说', rightTag: '指责或冷刺' },
+      { key: 'conf_pace_1', dim: 'conflict', sub: 'PACE', tier: 'core', kind: 'align', topic: '吵架后的沟通节奏', q: '两人发生争执、情绪有点上头时，你更需要哪种处理方式？', left: '希望尽快把话说开，带着隔阂过夜会非常难受', right: '需要先暂停各自冷静几小时，等情绪平复再理性谈', leftTag: '当场聊开', rightTag: '先冷静再谈' },
+      { key: 'conf_def_1', dim: 'conflict', sub: 'DEF', tier: 'core', kind: 'health', topic: '面对批评的防御倾向', q: '当伴侣认真指出你某件事做得不够好时，你的第一反应是？', left: '虽然有点扎心，但能听进去并思考如何一起改善', right: '本能想先为自己辩解，或反过来指出对方也有问题', leftTag: '开放接纳', rightTag: '容易防御反击' },
+      { key: 'conf_rep_1', dim: 'conflict', sub: 'REP', tier: 'core', kind: 'health', topic: '吵架后的破冰修复意愿', q: '争执后气氛有点僵，你对“主动递台阶、缓和气氛”的态度是？', left: '只要在乎这段关系，我愿意先软化态度、拉近距离', right: '觉得谁错谁该先低头，或者拉不下脸主动打破僵局', leftTag: '主动修复', rightTag: '较难先低头' },
+      { key: 'conf_cont_2', dim: 'conflict', sub: 'CONT', tier: 'pro', kind: 'health', topic: '轻蔑讽刺与翻旧账风险', q: '争吵到极度委屈或愤怒时，你会忍不住说狠话、讽刺挖苦或翻旧账吗？', left: '心里有底线，再气也尽量就事论事、不戳对方痛处', right: '上头时容易口不择言、阴阳怪气，或把过去积怨全翻出来', leftTag: '守住语言底线', rightTag: '易说狠话翻旧账' },
+      { key: 'conf_stone_2', dim: 'conflict', sub: 'STONE', tier: 'pro', kind: 'health', topic: '冷战石墙与情绪断联', q: '面对一时谈不拢的分歧，你容易进入“不回应、冷处理、关机失联”的状态吗？', left: '哪怕需要暂停，也会明确告知回来谈的时间，绝不搞冷暴力', right: '烦透了就会彻底闭嘴冷战、甚至好几天不想理对方', leftTag: '拒绝冷战石墙', rightTag: '容易断联冷处理' },
+      { key: 'conf_empathy_2', dim: 'conflict', sub: 'REP', tier: 'pro', kind: 'health', topic: '冲突中接住对方示好的能力', q: '正在气头上时，如果对方笨拙地递了个台阶（比如倒杯水、逗你笑），你会？', left: '心里会立刻软化下来，顺着台阶一起把气氛缓和', right: '还在气头上时很难买账，觉得“问题没讲清前别来哄我”', leftTag: '善接修复台阶', rightTag: '气头难立刻消解' },
+      { key: 'conf_review_2', dim: 'conflict', sub: 'REP', tier: 'pro', kind: 'health', topic: '事后复盘与避免重演', q: '一次大吵和好之后，你对“事后心平气和复盘一下怎么避免下次再吵”的态度？', left: '很愿意，觉得复盘清楚才能让关系越吵越懂彼此', right: '不想再提，觉得既然翻篇了就别旧事重提破坏气氛', leftTag: '主动复盘升级', rightTag: '倾向翻篇不提' },
+      // 5. Love Languages (8)
+      { key: 'love_wa_1', dim: 'love', sub: 'WORD_ACT', tier: 'core', kind: 'align', topic: '感受爱的主要通道', q: '以下哪种瞬间，更能让你深切感受到“TA 真的很爱我”？', left: '真诚的夸赞、直白说爱我、认真回应我的每句话', right: '默默把事办妥、生病时照顾我、用行动替我分担', leftTag: '肯定言语', rightTag: '贴心行动' },
+      { key: 'love_time_1', dim: 'love', sub: 'TIME', tier: 'core', kind: 'align', topic: '理想日常陪伴浓度', q: '你心目中理想的日常相处状态，更接近哪一种？', left: '高浓度陪伴：经常黏在一起、深度聊天、共享每天琐事', right: '松弛陪伴：各忙各的热爱，同处一室互不打扰也很舒服', leftTag: '高浓度陪伴', rightTag: '松弛独立陪伴' },
+      { key: 'love_touch_1', dim: 'love', sub: 'TOUCH', tier: 'core', kind: 'align', topic: '肢体亲密与拥抱安抚', q: '在表达亲近或安慰彼此时，你对肢体接触（拥抱、牵手）的看重程度？', left: '非常看重，一个拥抱或牵手比说一百句话都管用', right: '比较含蓄克制，更习惯用言语或行动表达关心', leftTag: '热爱肢体亲密', rightTag: '表达较为含蓄' },
+      { key: 'love_ritual_1', dim: 'love', sub: 'RITUAL', tier: 'core', kind: 'align', topic: '仪式感与日常平淡', q: '关于纪念日、节日礼物与浪漫仪式感，你内心真实的想法是？', left: '很看重纪念日和小惊喜，这能让关系保持心动和被重视', right: '不太在意形式和节日，平时细水长流的踏实才最重要', leftTag: '重视仪式惊喜', rightTag: '偏好平淡踏实' },
+      { key: 'love_chat_2', dim: 'love', sub: 'TIME', tier: 'pro', kind: 'align', topic: '每日分享欲与消息频率', q: '平时白天各自上班/上学时，你期待的微信联系与分享频率是？', left: '喜欢随时分享见闻、发照片报备日常，保持高频率在线感', right: '白天各自专注做事，晚上回家或睡前集中聊一会就够了', leftTag: '高频随时分享', rightTag: '低频集中联络' },
+      { key: 'love_public_2', dim: 'love', sub: 'WORD_ACT', tier: 'pro', kind: 'align', topic: '公开关系与社交认可感', q: '关于在朋友圈、社交媒体或朋友面前公开秀恩爱、确认身份，你的态度是？', left: '觉得公开承认与偶尔记录幸福很重要，能带来被珍视的安全感', right: '习惯低调保护隐私，感情是两个人的事，没必要发给外人看', leftTag: '偏好公开认可', rightTag: '偏好低调私密' },
+      { key: 'love_int_2', dim: 'love', sub: 'TOUCH', tier: 'pro', kind: 'align', topic: '亲密关系中的主动与表达', q: '在身体亲密与浪漫氛围营造上，你更接近哪种状态？', left: '需求较旺盛且愿意坦诚沟通偏好，重视身体亲密带来的联结', right: '偏慢热含蓄或需求相对平和，更看重精神默契与日常温柔', leftTag: '高热情直白型', rightTag: '慢热平和型' },
+      { key: 'love_gift_2', dim: 'love', sub: 'RITUAL', tier: 'pro', kind: 'align', topic: '挑礼物与制造心意的方式', q: '送礼物或收礼物时，你更偏好哪一种方式？', left: '喜欢对方悄悄观察我的喜好准备惊喜，在意那份“用心猜中”', right: '喜欢直接问清需要什么或一起去挑，实用不踩雷更开心', leftTag: '浪漫惊喜派', rightTag: '务实直选派' },
+      // 6. Family of Origin (8)
+      { key: 'fam_expr_1', dim: 'family', sub: 'FAM_EXPR', tier: 'core', kind: 'align', topic: '原生家庭情感表达底色', q: '在你的成长环境中，家人之间表达关心和爱的方式更接近？', left: '温暖直白，习惯互相夸奖、拥抱和直接表达感谢', right: '含蓄克制甚至“刀子嘴豆腐心”，很少直白说爱或道歉', leftTag: '温暖直白型', rightTag: '含蓄克制型' },
+      { key: 'fam_bound_1', dim: 'family', sub: 'FAM_BOUND', tier: 'core', kind: 'health', topic: '小家庭与原生家庭的边界', q: '如果伴侣的想法和自己父母的意见发生冲突，你通常会如何站位？', left: '明确以伴侣和两人的小家庭优先，主动做好父母的边界沟通', right: '很看重父母感受、不忍拂逆长辈，容易夹在中间左右为难', leftTag: '小家庭优先', rightTag: '易受父母牵动' },
+      { key: 'fam_hol_1', dim: 'family', sub: 'FAM_HOLIDAY', tier: 'core', kind: 'align', topic: '亲戚人情与节假日安排', q: '关于逢年过节走亲戚、频繁家庭聚会与人情往来，你的真实态度是？', left: '觉得维系大家庭的热闹与人情很重要，愿意积极参与', right: '更看重二人自在轻松，希望尽量减少繁琐的人情社交负担', leftTag: '重视大家庭往来', rightTag: '偏好精简小家庭' },
+      { key: 'fam_ref_1', dim: 'family', sub: 'FAM_REFLECT', tier: 'core', kind: 'health', topic: '原生家庭模式的自我觉察', q: '你觉得自己对原生家庭带来的影响（好的或不好的习惯）觉察程度如何？', left: '经常反思并有意识修正，不愿把原生家庭的伤或模式带给伴侣', right: '平时很少细想这些，情绪上来时可能会无意识沿用家人的处理方式', leftTag: '高觉察成长', rightTag: '偏惯性延续' },
+      { key: 'fam_live_2', dim: 'family', sub: 'FAM_LIVE', tier: 'pro', kind: 'align', topic: '未来与父母的居住距离', q: '关于长期生活后与双方父母的居住安排，你最理想的距离是？', left: '同城保持“一碗汤的距离”或各自独立居住，互不干涉生活', right: '不排斥同住或非常高频串门，觉得一家人住一起互相照应热闹', leftTag: '独立一碗汤距离', rightTag: '接受同住高频往来' },
+      { key: 'fam_fin_2', dim: 'family', sub: 'FAM_BOUND', tier: 'pro', kind: 'health', topic: '对原生家庭的经济帮扶边界', q: '组建小家庭后，若自己原生家庭需要较大额的经济支持，你的原则是？', left: '必须和伴侣充分商量、以不影响小家庭正常生活为底线', right: '觉得自己挣的钱帮扶家里天经地义，很难对父母或兄弟姐妹说不', leftTag: '协商有底线', rightTag: '倾向无条件托底' },
+      { key: 'fam_shield_2', dim: 'family', sub: 'FAM_BOUND', tier: 'pro', kind: 'health', topic: '面对家人对伴侣的挑剔', q: '如果自己父母私下对伴侣有些抱怨或指手画脚，你通常会？', left: '当场温和坚定地维护伴侣，不把负能量原封不动转述给伴侣', right: '容易两头传话，或者劝伴侣“老人年纪大了你就多忍让一下”', leftTag: '主动做防火墙', rightTag: '易让伴侣委屈忍让' },
+      { key: 'fam_heal_2', dim: 'family', sub: 'FAM_REFLECT', tier: 'pro', kind: 'health', topic: '伴侣是否需要“弥补童年缺失”', q: '你对亲密关系在自己人生中的心理定位，更接近哪一种？', left: '两个相对完整独立的人并肩同行，互相滋养而不是彼此拯救', right: '潜意识渴望伴侣无条件包容治愈我过去所有的委屈与缺失', leftTag: '并肩滋养型', rightTag: '渴望被拯救补偿' },
+      // 7. Values & Daily Life (8)
+      { key: 'val_money_1', dim: 'values', sub: 'MONEY', tier: 'core', kind: 'align', topic: '消费与储蓄金钱观', q: '对于花钱和理财储蓄，你的观念更偏向哪一侧？', left: '钱是用来提升当下幸福感的，愿意为体验和热爱买单', right: '看重长期储蓄、预算与安全垫，花钱比较理性克制', leftTag: '体验享乐派', rightTag: '稳健储蓄派' },
+      { key: 'val_bound_1', dim: 'values', sub: 'BOUNDARY', tier: 'core', kind: 'align', topic: '关系融合度与个人隐私边界', q: '进入稳定关系后，你对“个人隐私、朋友圈和独处边界”的看法是？', left: '希望彼此高度融合透明，共享大部分社交与业余时间', right: '再亲密也要保留各自的独立空间、挚友和个人隐私', leftTag: '高度融合透明', rightTag: '保持独立边界' },
+      { key: 'val_pace_1', dim: 'values', sub: 'PACE', tier: 'core', kind: 'align', topic: '未来 3-5 年人生节奏', q: '畅想未来几年的生活，你内心更向往哪种状态？', left: '稳定安稳的工作与节奏，把小日子经营得温暖舒适', right: '不断突破舒适圈、尝试新城市或新事业，追求变化成长', leftTag: '安稳温暖派', rightTag: '探索突破派' },
+      { key: 'val_role_1', dim: 'values', sub: 'ROLE', tier: 'core', kind: 'align', topic: '生活与家庭责任分工', q: '关于长期共同生活中的家务、经济与决策分担，你更认同？', left: '无论性别，经济、家务和重要决策都应尽量平等共担', right: '按各自擅长与精力自然分工（如一方偏事业、一方偏生活）', leftTag: '平等共担型', rightTag: '互补分工型' },
+      { key: 'val_fin_2', dim: 'values', sub: 'FIN_TRANS', tier: 'pro', kind: 'align', topic: '共同财务管理模式', q: '步入同居或长期共同生活后，你最倾向于哪种管钱方式？', left: '高度透明合并管理（或设立大比例共同账户统一规划）', right: '财务相对独立（按比例分摊共同开销，其余各自支配互不干涉）', leftTag: '透明合并规划', rightTag: 'AA独立支配' },
+      { key: 'val_clean_2', dim: 'values', sub: 'DAILY_CLEAN', tier: 'pro', kind: 'align', topic: '居家卫生与整洁标准', q: '关于房间整洁度、碗筷什么时候洗、物品怎么收纳，你的真实标准是？', left: '标准较高，喜欢家里一尘不染、东西物归原位，乱了会烦躁', right: '比较随性自在，只要整体过得去，乱一点或明天再收拾也没事', leftTag: '高标准整洁派', rightTag: '随性舒适派' },
+      { key: 'val_sleep_2', dim: 'values', sub: 'DAILY_SLEEP', tier: 'pro', kind: 'align', topic: '日常作息与生活节律', q: '在睡眠作息与日常时间节律上，你更接近哪一种？', left: '规律早睡早起派，喜欢清晨的安静和按时吃饭睡觉', right: '夜猫子弹性派，熬夜追剧/玩游戏/睡懒觉让我觉得很解压', leftTag: '规律早睡派', rightTag: '弹性夜猫派' },
+      { key: 'val_opp_2', dim: 'values', sub: 'OPP_BOUND', tier: 'pro', kind: 'align', topic: '异性社交与边界尺度', q: '恋爱或结婚后，你对“与异性朋友单独吃饭、高频私聊”的边界看法是？', left: '边界非常严格，主动避嫌、不与异性单独私约是对伴侣的基本尊重', right: '相对宽松信任，只要坦诚透明、纯友谊聚会或聊天可以接受', leftTag: '严格主动避嫌', rightTag: '宽松信任社交' },
+      // 8. Commitment & Reality (8)
+      { key: 'com_res_1', dim: 'commitment', sub: 'RESILIENCE', tier: 'core', kind: 'health', topic: '现实考验与低谷抗压观', q: '如果两人未来面临阶段性现实考验（如短期异地、一方职业低谷），你的态度是？', left: '认定彼此就会一起扛过去，把困难当成并肩作战的阶段', right: '如果现实消耗过大或看不到清晰期限，我会比较理性地重新评估', leftTag: '高韧性共渡', rightTag: '现实理性评估' },
+      { key: 'com_time_1', dim: 'commitment', sub: 'TIMELINE', tier: 'core', kind: 'align', topic: '长期承诺与婚姻节奏', q: '对于“确立长期稳定关系或步入婚姻”这件事，你内心的期待更接近？', left: '希望有清晰的时间表与确定归属，朝着组建家庭的方向稳步推进', right: '更看重当下的相处质量，顺其自然，不急于用形式或时间表绑定', leftTag: '明确归属推进', rightTag: '顺其自然随缘' },
+      { key: 'com_kids_1', dim: 'commitment', sub: 'KIDS', tier: 'core', kind: 'align', topic: '下一代与生育期待', q: '关于未来是否要孩子、组建三口/多口之家，你目前的倾向是？', left: '比较期待拥有孩子，享受家庭热闹与养育陪伴的体验', right: '更偏爱自由的二人世界（倾向丁克或完全随缘，不强求生育）', leftTag: '期待养育孩子', rightTag: '偏好二人世界' },
+      { key: 'com_grow_1', dim: 'commitment', sub: 'GROWTH', tier: 'core', kind: 'health', topic: '关系经营与保鲜观', q: '当热恋期褪去、关系进入平淡日常后，你更认同哪句话？', left: '好关系需要刻意学习沟通、定期复盘和持续投入经营', right: '真正合适的人应该轻松省力，需要刻意经营说明不够契合', leftTag: '主动经营成长', rightTag: '自然契合优先' },
+      { key: 'com_city_2', dim: 'commitment', sub: 'CITY', tier: 'pro', kind: 'align', topic: '定居城市与地域弹性', q: '关于未来定居哪座城市（留在大城市打拼 vs 回老家/宜居小城），你的倾向是？', left: '倾向一线/新一线大城市，看重职业机会、视野与丰富生活', right: '倾向宜居二三线或离家近的城市，看重安逸性价比与生活质量', leftTag: '大城进取派', rightTag: '宜居安逸派' },
+      { key: 'com_asset_2', dim: 'commitment', sub: 'ASSET', tier: 'pro', kind: 'align', topic: '婚恋现实议题（房产/礼俗）沟通观', q: '谈到买房加名、婚前财产、彩礼嫁妆等现实议题时，你的态度更接近？', left: '把丑话说在前面、规则清晰透明，用法律和契约保护双方安全感', right: '更看重情分、信任与传统心意，觉得算得太清容易伤感情', leftTag: '清晰契约透明', rightTag: '重情分与心意' },
+      { key: 'com_edu_2', dim: 'commitment', sub: 'KIDS', tier: 'pro', kind: 'align', topic: '养育投入与生活方式权衡', q: '（假设未来有孩子或养宠物）对于生活重心分配，你更认同？', left: '夫妻/伴侣关系永远排第一位，不能因为孩子彻底失去二人世界', right: '愿意把大部分精力与资源倾注在家庭和下一代培养上', leftTag: '伴侣优先型', rightTag: '全心家庭投入型' },
+      { key: 'com_amb_2', dim: 'commitment', sub: 'GROWTH', tier: 'pro', kind: 'align', topic: '事业野心与生活平衡', q: '如果伴侣进入事业冲刺期（经常加班、精力有限），你的真实感受会是？', left: '非常理解欣赏有上进心的状态，我也会专注自己的目标互相成就', right: '如果长期缺乏陪伴与生活气息，我会觉得赚钱再多也失去幸福感', leftTag: '事业冲刺共进', rightTag: '陪伴生活优先' }
     ];
 
     function getQuestions(mode) {
       return mode === '72' ? ALL_QUESTIONS : ALL_QUESTIONS.filter(q => q.tier === 'core');
     }
 
-    const SCALE_LABELS = [
-      { v: 0, short: '非常偏左' }, { v: 1, short: '略偏左' }, { v: 2, short: '居中' },
-      { v: 3, short: '略偏右' }, { v: 4, short: '非常偏右' }
-    ];
-
     const AI_PRESETS = [
       { id: 'counselor', name: '资深伴侣咨询师（全面深度）', desc: '整合依恋理论、Gottman 末日四骑士与家庭系统疗法，还原冲突场景并定制《双人相处公约》' },
       { id: 'realist', name: '客观犀利避坑（现实评估）', desc: '不讨好、不灌鸡汤，直指最致命的 3 个长期隐患并区分“可磨合差异 vs 底线硬伤”' },
       { id: 'scripts', name: '高情商沟通话术与破冰指南', desc: '根据双方 MBTI、爱语和冲突节奏，定制情绪急救话术、暂停暗号与每月关系体检清单' },
-      { id: 'json', name: '纯结构化 JSON 数据包', desc: '含完整 8 维得分与全部 36/72 题原始逐题语义数据，适合自定义追问或存档' }
+      { id: 'json', name: '纯结构化 JSON 数据包', desc: '含完整 8 维得分与全部 36/72 题 0-100% 无极精度数据，适合自定义追问或存档' }
     ];
 
     // =========================================================================
-    // 2. DUAL-EDITION CODEC (SYNC2 = 36Q / 12 bytes, SYNC3 = 72Q / 24 bytes)
+    // 2. 7-BIT STEPLESS CODEC (SYNC4=36Q, SYNC5=72Q) + LEGACY SYNC2/3 + DRAFT HASH
     // =========================================================================
+    function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+    function escapeHtml(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function avg(arr) { return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 2; }
+
     function bytesToBase64Url(bytes) {
       let bin = '';
       for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -577,18 +459,47 @@
       return out;
     }
 
+    function pack7BitAnswers(answers) {
+      const totalBits = answers.length * 7;
+      const out = new Uint8Array(Math.ceil(totalBits / 8));
+      let bitPos = 0;
+      for (let i = 0; i < answers.length; i++) {
+        const v = clamp(Math.round(answers[i]), 0, 100);
+        for (let b = 6; b >= 0; b--) {
+          if ((v >> b) & 1) out[bitPos >> 3] |= (1 << (7 - (bitPos & 7)));
+          bitPos++;
+        }
+      }
+      return out;
+    }
+
+    function unpack7BitAnswers(bytes, count) {
+      const expectedBytes = Math.ceil((count * 7) / 8);
+      if (bytes.length !== expectedBytes) return null;
+      const out = [];
+      let bitPos = 0;
+      for (let i = 0; i < count; i++) {
+        let v = 0;
+        for (let b = 6; b >= 0; b--) {
+          const bit = (bytes[bitPos >> 3] >> (7 - (bitPos & 7))) & 1;
+          v = (v << 1) | bit;
+          bitPos++;
+        }
+        if (v > 100) return null;
+        out.push(v);
+      }
+      return out;
+    }
+
+    // Encodes 0..100 stepless profile into SYNC4- (36Q) or SYNC5- (72Q)
     function encodeProfile(name, answers, mode) {
       const expectedLen = mode === '72' ? 72 : 36;
       if (answers.length !== expectedLen) throw new Error('Answer length mismatch');
       const cleanName = (name || '匿名伙伴').trim().slice(0, 16) || '匿名伙伴';
       const nameBytes = new TextEncoder().encode(cleanName);
-      const ansByteCount = expectedLen / 3; // 12 or 24
-      const ansBytes = new Uint8Array(ansByteCount);
-      for (let i = 0; i < ansByteCount; i++) {
-        ansBytes[i] = answers[i * 3] * 25 + answers[i * 3 + 1] * 5 + answers[i * 3 + 2];
-      }
-      const ver = mode === '72' ? 3 : 2;
-      const payload = new Uint8Array(2 + nameBytes.length + ansByteCount + 1);
+      const ansBytes = pack7BitAnswers(answers);
+      const ver = mode === '72' ? 5 : 4;
+      const payload = new Uint8Array(2 + nameBytes.length + ansBytes.length + 1);
       payload[0] = ver;
       payload[1] = nameBytes.length;
       payload.set(nameBytes, 2);
@@ -599,40 +510,107 @@
       return `SYNC${ver}-` + bytesToBase64Url(payload);
     }
 
+    // Decodes SYNC4/SYNC5 (0..100 stepless) AND backward-compatible SYNC2/SYNC3 (0..4 mapped * 25 -> 0..100)
     function decodeProfile(rawText) {
       if (!rawText || typeof rawText !== 'string') return { error: 'empty' };
-      const match = rawText.match(/SYNC([23])-[A-Za-z0-9_-]+/);
+      const match = rawText.match(/SYNC([2345])-[A-Za-z0-9_-]+/);
       if (!match) {
         if (/SYNC1-[A-Za-z0-9_-]+/.test(rawText)) return { error: 'legacy_v1' };
         return { error: 'invalid' };
       }
-      const expectedVer = parseInt(match[1], 10);
-      const mode = expectedVer === 3 ? '72' : '36';
-      const ansByteCount = expectedVer === 3 ? 24 : 12;
+      const ver = parseInt(match[1], 10);
+      const mode = (ver === 3 || ver === 5) ? '72' : '36';
+      const qCount = mode === '72' ? 72 : 36;
+      const ansByteCount = (ver === 4 || ver === 5) ? Math.ceil((qCount * 7) / 8) : (qCount / 3);
+
       try {
         const bytes = base64UrlToBytes(match[0].slice(6));
-        if (bytes.length < 3 + ansByteCount || bytes[0] !== expectedVer) return { error: 'invalid' };
+        if (bytes.length < 3 + ansByteCount || bytes[0] !== ver) return { error: 'invalid' };
         const nameLen = bytes[1];
         if (bytes.length !== 2 + nameLen + ansByteCount + 1) return { error: 'invalid' };
         let checksum = 0x73;
         for (let i = 0; i < bytes.length - 1; i++) checksum = (checksum + bytes[i] * (i + 5)) & 0xFF;
         if (checksum !== bytes[bytes.length - 1]) return { error: 'invalid' };
+
         const name = new TextDecoder().decode(bytes.slice(2, 2 + nameLen));
         const ansBytes = bytes.slice(2 + nameLen, 2 + nameLen + ansByteCount);
-        const answers = [];
-        for (let i = 0; i < ansByteCount; i++) {
-          const b = ansBytes[i];
-          if (b > 124) return { error: 'invalid' };
-          answers.push(Math.floor(b / 25), Math.floor((b % 25) / 5), b % 5);
+        let answers;
+        if (ver === 4 || ver === 5) {
+          answers = unpack7BitAnswers(ansBytes, qCount);
+          if (!answers) return { error: 'invalid' };
+        } else {
+          answers = [];
+          for (let i = 0; i < ansByteCount; i++) {
+            const b = ansBytes[i];
+            if (b > 124) return { error: 'invalid' };
+            answers.push(Math.floor(b / 25) * 25, Math.floor((b % 25) / 5) * 25, (b % 5) * 25);
+          }
         }
         return { profile: { name, answers, mode, code: match[0] } };
       } catch (_) { return { error: 'invalid' }; }
+    }
+
+    // Compact Draft Checkpoint Token for URL #draft=SM4-... (cross-browser / WeChat->Safari survival)
+    function encodeDraftCheckpoint(snap) {
+      try {
+        const qCount = snap.mode === '72' ? 72 : 36;
+        const nameBytes = new TextEncoder().encode((snap.userName || '').slice(0, 16));
+        const pCodeBytes = new TextEncoder().encode(snap.partnerCode || '');
+        // Layout: [ver=4, flags, currentQ, tempVal, nameLen, ...name, pCodeLen, ...pCode, ...answers(qCount bytes, 255=null)]
+        const flags = (snap.mode === '72' ? 1 : 0) | (snap.role === 'B' ? 2 : 0) | (snap.autoNext ? 4 : 0);
+        const buf = new Uint8Array(6 + nameBytes.length + pCodeBytes.length + qCount);
+        let p = 0;
+        buf[p++] = 4;
+        buf[p++] = flags;
+        buf[p++] = clamp(snap.currentQ || 0, 0, qCount - 1);
+        buf[p++] = clamp(Math.round(snap.tempVal ?? 50), 0, 100);
+        buf[p++] = nameBytes.length;
+        buf.set(nameBytes, p); p += nameBytes.length;
+        buf[p++] = pCodeBytes.length;
+        buf.set(pCodeBytes, p); p += pCodeBytes.length;
+        for (let i = 0; i < qCount; i++) {
+          const a = snap.answers[i];
+          buf[p++] = (a === null || a === undefined) ? 255 : clamp(Math.round(a), 0, 100);
+        }
+        return 'SM4-' + bytesToBase64Url(buf);
+      } catch (_) { return null; }
+    }
+
+    function decodeDraftCheckpoint(raw) {
+      if (!raw || typeof raw !== 'string') return null;
+      const m = raw.match(/SM4-[A-Za-z0-9_-]+/);
+      if (!m) return null;
+      try {
+        const buf = base64UrlToBytes(m[0].slice(4));
+        if (buf.length < 40 || buf[0] !== 4) return null;
+        let p = 1;
+        const flags = buf[p++];
+        const mode = (flags & 1) ? '72' : '36';
+        const role = (flags & 2) ? 'B' : 'A';
+        const autoNext = Boolean(flags & 4);
+        const qCount = mode === '72' ? 72 : 36;
+        const currentQ = clamp(buf[p++], 0, qCount - 1);
+        const tempVal = clamp(buf[p++], 0, 100);
+        const nameLen = buf[p++];
+        if (p + nameLen + 1 > buf.length) return null;
+        const userName = new TextDecoder().decode(buf.slice(p, p + nameLen)); p += nameLen;
+        const pCodeLen = buf[p++];
+        if (p + pCodeLen + qCount !== buf.length) return null;
+        const partnerCode = pCodeLen > 0 ? new TextDecoder().decode(buf.slice(p, p + pCodeLen)) : null; p += pCodeLen;
+        const answers = [];
+        for (let i = 0; i < qCount; i++) {
+          const v = buf[p++];
+          answers.push(v === 255 ? null : clamp(v, 0, 100));
+        }
+        return { mode, role, autoNext, currentQ, tempVal, userName, partnerCode, answers };
+      } catch (_) { return null; }
     }
 
     function buildShareUrl(code) {
       try {
         const loc = window.location;
         if (loc.protocol === 'http:' || loc.protocol === 'https:') {
+          // Intentionally excludes window.location.hash so personal #draft never leaks!
           return `${loc.origin}${loc.pathname}?invite=${encodeURIComponent(code)}`;
         }
       } catch (_) {}
@@ -640,18 +618,35 @@
     }
 
     // =========================================================================
-    // 3. UNIFIED 36Q / 72Q ANALYSIS ENGINE (Key-based lookup, zero index bugs)
+    // 3. CONTINUOUS FLOATING-POINT ANALYSIS ENGINE (pct 0..100 -> norm 0.00..4.00)
     // =========================================================================
-    function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
-    function escapeHtml(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-    function avg(arr) { return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 2; }
-    function describePos(q, val) {
-      if (val === 0) return `非常偏向「${q.leftTag}」`;
-      if (val === 1) return `偏向「${q.leftTag}」`;
-      if (val === 2) return `在「${q.leftTag}」与「${q.rightTag}」间居中`;
-      if (val === 3) return `偏向「${q.rightTag}」`;
-      return `非常偏向「${q.rightTag}」`;
+    function normalizeAnswersTo100(answers) {
+      // Defensive guard if an internal caller passes legacy 0..4 values
+      const maxVal = Math.max(...answers);
+      const isLegacy04 = maxVal <= 4 && answers.every(v => Number.isInteger(v) && v >= 0 && v <= 4);
+      return isLegacy04 ? answers.map(v => v * 25) : answers.map(v => clamp(Math.round(v), 0, 100));
     }
+
+    function describePos(q, pct) {
+      const p = clamp(Math.round(pct), 0, 100);
+      const leftPct = 100 - p;
+      if (p <= 12) return `强烈偏向「${q.leftTag}」(${leftPct}%)`;
+      if (p <= 38) return `偏向「${q.leftTag}」(${leftPct}%)`;
+      if (p < 62) return `均衡居中 (${leftPct}%左 / ${p}%右)`;
+      if (p < 88) return `偏向「${q.rightTag}」(${p}%)`;
+      return `强烈偏向「${q.rightTag}」(${p}%)`;
+    }
+
+    function sliderSemanticBadge(q, pct) {
+      const p = clamp(Math.round(pct), 0, 100);
+      const leftPct = 100 - p;
+      if (p <= 12) return `强烈偏向 ${q.leftTag} · ${leftPct}%`;
+      if (p <= 38) return `偏向 ${q.leftTag} · ${leftPct}%`;
+      if (p < 62) return `均衡居中 · ${leftPct}% : ${p}%`;
+      if (p < 88) return `偏向 ${q.rightTag} · ${p}%`;
+      return `强烈偏向 ${q.rightTag} · ${p}%`;
+    }
+
     function loveTip(lang) {
       const map = {
         '肯定言语': '多给具体真诚的夸赞、直白表达感谢与想念，争执时切忌冷言讽刺。',
@@ -665,12 +660,17 @@
 
     function analyzePerson(profile) {
       const mode = profile.mode || (profile.answers.length === 72 ? '72' : '36');
+      const pctAnswers = normalizeAnswersTo100(profile.answers);
       const qs = getQuestions(mode);
-      const map = {};
-      qs.forEach((q, idx) => { map[q.key] = profile.answers[idx]; });
+      const map = {};    // 0.00 .. 4.00 continuous float
+      const pctMap = {}; // 0 .. 100 integer
+      qs.forEach((q, idx) => {
+        pctMap[q.key] = pctAnswers[idx];
+        map[q.key] = pctAnswers[idx] / 25;
+      });
       const valsBySub = (dim, sub) => qs.filter(q => q.dim === dim && q.sub === sub).map(q => map[q.key]);
 
-      // 1. MBTI (normalized 0..8 per axis regardless of 36 or 72 mode!)
+      // 1. MBTI (continuous 0.00 .. 8.00 per axis)
       const ei = avg(valsBySub('mbti', 'EI')) * 2;
       const sn = avg(valsBySub('mbti', 'SN')) * 2;
       const tf = avg(valsBySub('mbti', 'TF')) * 2;
@@ -690,7 +690,7 @@
         openness: Math.round(((4 - avg(valsBySub('big5', 'OPEN'))) / 4) * 100)
       };
 
-      // 3. Attachment (0..4)
+      // 3. Attachment (continuous 0.00 .. 4.00)
       const anx = avg(valsBySub('attachment', 'ANX'));
       const avo = avg(valsBySub('attachment', 'AVO'));
       let attachment;
@@ -699,17 +699,17 @@
       else if (anx <= 2 && avo > 2) attachment = { id: 'avoidant', name: '回避型依恋', desc: '独立自主、习惯自我消化，面对高浓度依赖或情绪施压时本能倾向于后退保留空间。' };
       else attachment = { id: 'fearful', name: '矛盾-恐惧型依恋', desc: '内心渴望深度亲密又担心受伤，容易在“想靠近”与“想逃开”之间反复拉扯。' };
 
-      // 4. Gottman Conflict & Four Horsemen (0..100 risk for 72Q)
+      // 4. Gottman Conflict & Four Horsemen
       const confHealthItems = qs.filter(q => q.dim === 'conflict' && q.kind === 'health').map(q => map[q.key]);
       const conflictHealth = Math.round(((4 - avg(confHealthItems)) / 4) * 100);
       const conflictPaceVal = map.conf_pace_1;
-      const conflictPace = conflictPaceVal <= 1 ? '当场聊开型' : conflictPaceVal >= 3 ? '先冷静再谈型' : '弹性沟通型';
+      const conflictPace = conflictPaceVal <= 1.4 ? '当场聊开型' : conflictPaceVal >= 2.6 ? '先冷静再谈型' : '弹性沟通型';
 
       const horsemen = mode === '72' ? {
-        criticism: Math.round((map.conf_crit_1 / 4) * 100),
-        contempt: Math.round((map.conf_cont_2 / 4) * 100),
-        defensiveness: Math.round((map.conf_def_1 / 4) * 100),
-        stonewalling: Math.round((map.conf_stone_2 / 4) * 100)
+        criticism: pctMap.conf_crit_1,
+        contempt: pctMap.conf_cont_2,
+        defensiveness: pctMap.conf_def_1,
+        stonewalling: pctMap.conf_stone_2
       } : null;
 
       // 5. Love Languages
@@ -724,27 +724,28 @@
       // 6. Family of Origin
       const famHealthItems = qs.filter(q => q.dim === 'family' && q.kind === 'health').map(q => map[q.key]);
       const familyBoundaryScore = Math.round(((4 - avg(famHealthItems)) / 4) * 100);
-      const familyStyle = map.fam_bound_1 <= 1 ? '小家庭边界清晰' : map.fam_bound_1 >= 3 ? '易受原生家庭牵动' : '家庭边界居中';
+      const familyStyle = map.fam_bound_1 <= 1.4 ? '小家庭边界清晰' : map.fam_bound_1 >= 2.6 ? '易受原生家庭牵动' : '家庭边界居中';
 
-      // 7 & 8. Values & Commitment Summaries
+      // 7 & 8. Values & Commitment Summaries (continuous thresholds <=1.4 / >=2.6)
+      const tri = (v, l, m, r) => (v <= 1.4 ? l : v >= 2.6 ? r : m);
       const valuesSummary = {
-        money: map.val_money_1 <= 1 ? '体验享乐型' : map.val_money_1 >= 3 ? '稳健储蓄型' : '收支平衡型',
-        boundary: map.val_bound_1 <= 1 ? '高融合共享' : map.val_bound_1 >= 3 ? '独立边界型' : '适度融合型',
-        pace: map.val_pace_1 <= 1 ? '安稳经营型' : map.val_pace_1 >= 3 ? '探索成长型' : '稳中求变型',
-        role: map.val_role_1 <= 1 ? '平等共担型' : map.val_role_1 >= 3 ? '互补分工型' : '灵活协作型',
-        timeline: map.com_time_1 <= 1 ? '明确规划推进' : map.com_time_1 >= 3 ? '顺其自然随缘' : '弹性推进',
-        kids: map.com_kids_1 <= 1 ? '期待养育孩子' : map.com_kids_1 >= 3 ? '偏好二人世界' : '开放随缘',
-        clean: mode === '72' ? (map.val_clean_2 <= 1 ? '高标准整洁' : map.val_clean_2 >= 3 ? '随性舒适派' : '适度整洁') : null,
-        sleep: mode === '72' ? (map.val_sleep_2 <= 1 ? '规律早睡派' : map.val_sleep_2 >= 3 ? '弹性夜猫派' : '作息居中') : null,
-        finTrans: mode === '72' ? (map.val_fin_2 <= 1 ? '透明合并管理' : map.val_fin_2 >= 3 ? 'AA独立支配' : '混合账户制') : null,
-        oppBound: mode === '72' ? (map.val_opp_2 <= 1 ? '严格避嫌' : map.val_opp_2 >= 3 ? '宽松信任' : '适度边界') : null,
-        city: mode === '72' ? (map.com_city_2 <= 1 ? '大城进取派' : map.com_city_2 >= 3 ? '宜居安逸派' : '双向弹性') : null,
-        asset: mode === '72' ? (map.com_asset_2 <= 1 ? '清晰契约透明' : map.com_asset_2 >= 3 ? '重情分与心意' : '情理兼顾') : null,
-        famLive: mode === '72' ? (map.fam_live_2 <= 1 ? '独立一碗汤' : map.fam_live_2 >= 3 ? '可接受同住' : '视阶段商量') : null
+        money: tri(map.val_money_1, '体验享乐型', '收支平衡型', '稳健储蓄型'),
+        boundary: tri(map.val_bound_1, '高融合共享', '适度融合型', '独立边界型'),
+        pace: tri(map.val_pace_1, '安稳经营型', '稳中求变型', '探索成长型'),
+        role: tri(map.val_role_1, '平等共担型', '灵活协作型', '互补分工型'),
+        timeline: tri(map.com_time_1, '明确规划推进', '弹性推进', '顺其自然随缘'),
+        kids: tri(map.com_kids_1, '期待养育孩子', '开放随缘', '偏好二人世界'),
+        clean: mode === '72' ? tri(map.val_clean_2, '高标准整洁', '适度整洁', '随性舒适派') : null,
+        sleep: mode === '72' ? tri(map.val_sleep_2, '规律早睡派', '作息居中', '弹性夜猫派') : null,
+        finTrans: mode === '72' ? tri(map.val_fin_2, '透明合并管理', '混合账户制', 'AA独立支配') : null,
+        oppBound: mode === '72' ? tri(map.val_opp_2, '严格避嫌', '适度边界', '宽松信任') : null,
+        city: mode === '72' ? tri(map.com_city_2, '大城进取派', '双向弹性', '宜居安逸派') : null,
+        asset: mode === '72' ? tri(map.com_asset_2, '清晰契约透明', '情理兼顾', '重情分与心意') : null,
+        famLive: mode === '72' ? tri(map.fam_live_2, '独立一碗汤', '视阶段商量', '可接受同住') : null
       };
 
       return {
-        name: profile.name, mode, answers: profile.answers, map, code: profile.code,
+        name: profile.name, mode, answers: pctAnswers, pctMap, map, code: profile.code,
         mbti, mbtiAxes: { ei, sn, tf, jp }, big5, attachment, anx, avo,
         conflictHealth, conflictPace, conflictPaceVal, horsemen,
         primaryLove: loveScores[0].name, secondaryLove: loveScores[1].name,
@@ -757,12 +758,12 @@
       const qs = getQuestions(mode);
       const A = analyzePerson(profA), B = analyzePerson(profB);
 
-      // 1. MBTI
+      // 1. MBTI (C0 continuous piecewise curves)
       const dEI = Math.abs(A.mbtiAxes.ei - B.mbtiAxes.ei), dSN = Math.abs(A.mbtiAxes.sn - B.mbtiAxes.sn);
       const dTF = Math.abs(A.mbtiAxes.tf - B.mbtiAxes.tf), dJP = Math.abs(A.mbtiAxes.jp - B.mbtiAxes.jp);
-      const sEI = dEI <= 3 ? 96 - dEI * 3 : dEI <= 5 ? 86 - (dEI - 3) * 6 : 70 - (dEI - 5) * 9;
+      const sEI = dEI <= 3 ? 96 - dEI * 3 : dEI <= 5 ? 87 - (dEI - 3) * 6 : 75 - (dEI - 5) * 9;
       const sSN = 98 - dSN * 7.5;
-      const sTF = dTF === 0 ? 90 : dTF <= 3 ? 96 - Math.abs(dTF - 2) * 3 : 86 - (dTF - 3) * 8.5;
+      const sTF = dTF <= 3 ? 96 - Math.abs(dTF - 2) * 3 : 93 - (dTF - 3) * 8.5;
       const sJP = 96 - dJP * 7;
       const mbtiScore = Math.round(clamp(sEI * 0.22 + sSN * 0.30 + sTF * 0.24 + sJP * 0.24, 38, 98));
 
@@ -770,10 +771,10 @@
       const avgStab = (A.big5.stability + B.big5.stability) / 2;
       const avgAgree = (A.big5.agreeableness + B.big5.agreeableness) / 2;
       const avgConsc = (A.big5.conscientiousness + B.big5.conscientiousness) / 2;
-      const openDiff = Math.abs(A.big5.openness - B.big5.openness) / 25; // 0..4 scale
+      const openDiff = Math.abs(A.big5.openness - B.big5.openness) / 25;
       const openAlign = 96 - openDiff * 11;
       const stabBuffer = Math.max(A.big5.stability, B.big5.stability) >= 75 ? 5 : 0;
-      const doubleSharpPenalty = (A.map.b5_agree_1 >= 3 && B.map.b5_agree_1 >= 3) ? 8 : 0;
+      const doubleSharpPenalty = (A.map.b5_agree_1 >= 2.6 && B.map.b5_agree_1 >= 2.6) ? 8 : 0;
       const big5Score = Math.round(clamp(avgStab * 0.30 + avgAgree * 0.26 + avgConsc * 0.24 + openAlign * 0.20 + stabBuffer - doubleSharpPenalty, 36, 98));
 
       // 3. Attachment
@@ -820,7 +821,7 @@
       const minConfHealth = Math.min(A.conflictHealth, B.conflictHealth);
       const paceDiff = Math.abs(A.conflictPaceVal - B.conflictPaceVal);
       const paceScore = 96 - paceDiff * 12;
-      const doubleStubborn = (A.map.conf_rep_1 >= 3 && B.map.conf_rep_1 >= 3) ? 10 : 0;
+      const doubleStubborn = (A.map.conf_rep_1 >= 2.6 && B.map.conf_rep_1 >= 2.6) ? 10 : 0;
       const conflictScore = Math.round(clamp(avgConfHealth * 0.52 + minConfHealth * 0.18 + paceScore * 0.30 - doubleStubborn, 35, 98));
 
       // 5. Love Languages
@@ -862,22 +863,21 @@
         mbti: `双方为 ${A.mbti} × ${B.mbti}。` + (dSN <= 2 ? '在 S/N 沟通频道上高度同频，聊天容易接住彼此的关注点；' : '在务实细节(S)与抽象灵感(N)上视角不同，沟通时需互相翻译；') + (dTF >= 4.5 ? '在 T/F 上差异明显，倾诉委屈时切记先问“想被抱抱还是想听方案”。' : dJP >= 4.5 ? '在 J/P 生活节奏上差异较大，旅行或同居前建议提前商量“计划留白比例”。' : '在决策与生活节奏上整体兼容度良好。'),
         big5: `情绪稳定度均值 ${Math.round(avgStab)}%，尽责靠谱度均值 ${Math.round(avgConsc)}%。` + (avgStab >= 70 ? '情绪抗压底盘较稳，不容易因小事陷入持续内耗；' : '至少一方在压力下容易敏感波动，遇到外界挫折时尤其需要另一方的情绪缓冲；') + (doubleSharpPenalty ? '注意：双方表达不满时都偏直接犀利，急躁时容易硬碰硬。' : avgConsc >= 70 ? '日常承诺兑现度高，容易积累踏实信任感。' : '日常小事偶有随性疏漏，建议用明确约定替代内心默默扣分。'),
         attachment: `${attTitle}。${attDesc}`,
-        conflict: `${A.name}偏「${A.conflictPace}」（修复健康度 ${A.conflictHealth}%），${B.name}偏「${B.conflictPace}」（修复健康度 ${B.conflictHealth}%）。` + (paceDiff >= 2 ? '你们最大的争执雷区在于“冷静节奏错位”：一个急着当下聊清，一个需要先暂停退回安全区；' : '两人在吵架后的处理节奏比较同步；') + (doubleStubborn ? '双方都较难先低头递台阶，容易冷战僵持，建议约定“24小时内必须破冰”。' : '至少一方具备良好的主动修复意愿，这是长期关系最宝贵的减震器。'),
-        love: `${A.name}最吃「${A.primaryLove}」，${B.name}最吃「${B.primaryLove}」。` + (Math.abs(A.map.love_time_1 - B.map.love_time_1) >= 3 ? '双方对日常“黏着陪伴 vs 松弛独立”的浓度需求差距较大，需要商定专属陪伴与独处配比。' : '日常陪伴浓度与亲密表达预期整体较为协调。'),
-        family: `${A.name}（${A.familyStyle}）× ${B.name}（${B.familyStyle}）。` + (A.map.fam_bound_1 >= 3 || B.map.fam_bound_1 >= 3 ? '至少一方容易在父母意见与伴侣间左右为难，进入长期关系前必须提前对齐“各自父母由各自出面沟通”的边界。' : '双方对小家庭独立边界都有较好意识，能大幅减少未来的家庭外部摩擦。'),
-        values: `消费观：${A.valuesSummary.money} vs ${B.valuesSummary.money}；未来节奏：${A.valuesSummary.pace} vs ${B.valuesSummary.pace}` + (mode === '72' ? `；居家卫生：${A.valuesSummary.clean} vs ${B.valuesSummary.clean}。` : '。') + (Math.abs(A.map.val_money_1 - B.map.val_money_1) >= 3 ? '金钱消费与储蓄理念反差较大，建议未来采用“共同账户 + 各自自由支配金”的三账户制。' : '核心生活价值观底色相对接近。'),
-        commitment: `婚恋节奏：${A.valuesSummary.timeline} vs ${B.valuesSummary.timeline}；生育期待：${A.valuesSummary.kids} vs ${B.valuesSummary.kids}。` + (Math.abs(A.map.com_kids_1 - B.map.com_kids_1) >= 3 ? '⚠ 双方在“是否要孩子”这一核心议题上存在明显分歧，强烈建议尽早坦诚深聊！' : Math.abs(A.map.com_time_1 - B.map.com_time_1) >= 3 ? '双方对推进关系/婚姻的时间预期不同，建议明确各自的时间底线。' : '在长期承诺与未来方向上基本同向。')
+        conflict: `${A.name}偏「${A.conflictPace}」（修复健康度 ${A.conflictHealth}%），${B.name}偏「${B.conflictPace}」（修复健康度 ${B.conflictHealth}%）。` + (paceDiff >= 1.8 ? '你们最大的争执雷区在于“冷静节奏错位”：一个急着当下聊清，一个需要先暂停退回安全区；' : '两人在吵架后的处理节奏比较同步；') + (doubleStubborn ? '双方都较难先低头递台阶，容易冷战僵持，建议约定“24小时内必须破冰”。' : '至少一方具备良好的主动修复意愿，这是长期关系最宝贵的减震器。'),
+        love: `${A.name}最吃「${A.primaryLove}」，${B.name}最吃「${B.primaryLove}」。` + (Math.abs(A.map.love_time_1 - B.map.love_time_1) >= 2.4 ? '双方对日常“黏着陪伴 vs 松弛独立”的浓度需求差距较大，需要商定专属陪伴与独处配比。' : '日常陪伴浓度与亲密表达预期整体较为协调。'),
+        family: `${A.name}（${A.familyStyle}）× ${B.name}（${B.familyStyle}）。` + (A.map.fam_bound_1 >= 2.6 || B.map.fam_bound_1 >= 2.6 ? '至少一方容易在父母意见与伴侣间左右为难，进入长期关系前必须提前对齐“各自父母由各自出面沟通”的边界。' : '双方对小家庭独立边界都有较好意识，能大幅减少未来的家庭外部摩擦。'),
+        values: `消费观：${A.valuesSummary.money} vs ${B.valuesSummary.money}；未来节奏：${A.valuesSummary.pace} vs ${B.valuesSummary.pace}` + (mode === '72' ? `；居家卫生：${A.valuesSummary.clean} vs ${B.valuesSummary.clean}。` : '。') + (Math.abs(A.map.val_money_1 - B.map.val_money_1) >= 2.4 ? '金钱消费与储蓄理念反差较大，建议未来采用“共同账户 + 各自自由支配金”的三账户制。' : '核心生活价值观底色相对接近。'),
+        commitment: `婚恋节奏：${A.valuesSummary.timeline} vs ${B.valuesSummary.timeline}；生育期待：${A.valuesSummary.kids} vs ${B.valuesSummary.kids}。` + (Math.abs(A.map.com_kids_1 - B.map.com_kids_1) >= 2.4 ? '⚠ 双方在“是否要孩子”这一核心议题上存在明显分歧，强烈建议尽早坦诚深聊！' : Math.abs(A.map.com_time_1 - B.map.com_time_1) >= 2.4 ? '双方对推进关系/婚姻的时间预期不同，建议明确各自的时间底线。' : '在长期承诺与未来方向上基本同向。')
       };
 
-      // Conflict Script
       const triggerParts = [];
-      if (paceDiff >= 2) {
+      if (paceDiff >= 1.8) {
         const fast = A.conflictPaceVal < B.conflictPaceVal ? A : B, slow = fast === A ? B : A;
         triggerParts.push(`当摩擦升级时，${fast.name}急于当场聊开消除隔阂，而${slow.name}需要退回安静空间降温——${fast.name}容易把沉默解读为“冷暴力/不在乎”，${slow.name}则把追问解读为“情绪逼迫”。`);
       } else {
         triggerParts.push(`两人在争执后的沟通节奏相对接近（${A.conflictPace} vs ${B.conflictPace}），不太容易因为“要不要现在谈”而升级二次冲突。`);
       }
-      if (dTF >= 4) {
+      if (dTF >= 3.8) {
         const tP = A.mbtiAxes.tf < B.mbtiAxes.tf ? A : B, fP = tP === A ? B : A;
         triggerParts.push(`在情绪安抚环节，${tP.name}本能切入“客观分析与讲道理”，而${fP.name}更需要被接住委屈，容易出现“鸡同鸭讲”的挫败感。`);
       } else if (pairAtt === 'anxious+avoidant') {
@@ -886,20 +886,20 @@
       const conflictScript = {
         narrative: triggerParts.join(' '),
         steps: [
-          paceDiff >= 2 ? `【第 1 步 · 明确时限的暂停】需要冷静的一方先说：“我现在情绪有点满，不是不想理你，给我 45 分钟整理好，晚上 X 点我主动来找你聊。”` : `【第 1 步 · 温和开启】用“当发生 X 时，我感到 Y，我希望我们可以 Z”代替指责开场。`,
-          dTF >= 4 ? `【第 2 步 · 先情绪后方案】前 5 分钟只复述和确认彼此的委屈，情绪降到 60 分以下再一起讨论解决方案。` : `【第 2 步 · 接住修复信号】只要任何一方递出幽默、拥抱或软化态度的台阶，另一方优先接住，不借机翻旧账。`,
+          paceDiff >= 1.8 ? `【第 1 步 · 明确时限的暂停】需要冷静的一方先说：“我现在情绪有点满，不是不想理你，给我 45 分钟整理好，晚上 X 点我主动来找你聊。”` : `【第 1 步 · 温和开启】用“当发生 X 时，我感到 Y，我希望我们可以 Z”代替指责开场。`,
+          dTF >= 3.8 ? `【第 2 步 · 先情绪后方案】前 5 分钟只复述和确认彼此的委屈，情绪降到 60 分以下再一起讨论解决方案。` : `【第 2 步 · 接住修复信号】只要任何一方递出幽默、拥抱或软化态度的台阶，另一方优先接住，不借机翻旧账。`,
           `【第 3 步 · 事后 10 分钟复盘】完全冷静后再复盘：“刚才那一刻，我真正害怕或在意的是什么？”`
         ]
       };
 
-      // Dealbreakers Checklist (6 items in 36Q, 12 items in 72Q!)
+      // Dealbreakers Checklist (continuous thresholds)
       const dealSpecs = [
         { key: 'val_money_1', label: '金钱消费与储蓄观', descA: A.valuesSummary.money, descB: B.valuesSummary.money },
         { key: 'fam_bound_1', label: '原生家庭边界意识', descA: A.familyStyle, descB: B.familyStyle, isHealth: true },
         { key: 'val_bound_1', label: '隐私与个人空间边界', descA: A.valuesSummary.boundary, descB: B.valuesSummary.boundary },
         { key: 'com_time_1', label: '长期承诺与婚姻节奏', descA: A.valuesSummary.timeline, descB: B.valuesSummary.timeline },
         { key: 'com_kids_1', label: '下一代与生育期待', descA: A.valuesSummary.kids, descB: B.valuesSummary.kids },
-        { key: 'com_res_1', label: '现实低谷共同抗压度', descA: A.map.com_res_1 <= 1 ? '高韧性共渡' : A.map.com_res_1 >= 3 ? '现实理性评估' : '视情况权衡', descB: B.map.com_res_1 <= 1 ? '高韧性共渡' : B.map.com_res_1 >= 3 ? '现实理性评估' : '视情况权衡' }
+        { key: 'com_res_1', label: '现实低谷共同抗压度', descA: A.map.com_res_1 <= 1.4 ? '高韧性共渡' : A.map.com_res_1 >= 2.6 ? '现实理性评估' : '视情况权衡', descB: B.map.com_res_1 <= 1.4 ? '高韧性共渡' : B.map.com_res_1 >= 2.6 ? '现实理性评估' : '视情况权衡' }
       ];
       if (mode === '72') {
         dealSpecs.push(
@@ -914,19 +914,33 @@
       const dealbreakers = dealSpecs.map(item => {
         const va = A.map[item.key], vb = B.map[item.key], diff = Math.abs(va - vb);
         let level = 'aligned', badge = '高度共识';
-        if (item.isHealth) { if (va >= 3 || vb >= 3) { level = 'risk'; badge = '需立边界'; } else if (va === 2 || vb === 2) { level = 'watch'; badge = '建议对齐'; } }
-        else { if (diff >= 3) { level = 'risk'; badge = '明显分歧'; } else if (diff === 2) { level = 'watch'; badge = '适度差异'; } }
+        if (item.isHealth) {
+          if (va >= 2.6 || vb >= 2.6) { level = 'risk'; badge = '需立边界'; }
+          else if (va >= 1.6 || vb >= 1.6) { level = 'watch'; badge = '建议对齐'; }
+        } else {
+          if (diff >= 2.4) { level = 'risk'; badge = '明显分歧'; }
+          else if (diff >= 1.4) { level = 'watch'; badge = '适度差异'; }
+        }
         return { ...item, va, vb, diff, level, badge };
       });
 
-      // Question-level diffs
+      // Question-level diffs (pctA/pctB in 0..100, normA/normB in 0..4)
       const questionDiffs = qs.map((q, idx) => {
-        const va = A.answers[idx], vb = B.answers[idx], diff = Math.abs(va - vb);
+        const pctA = A.answers[idx], pctB = B.answers[idx], pctDiff = Math.abs(pctA - pctB);
+        const va = pctA / 25, vb = pctB / 25, diff = pctDiff / 25;
         let sw = 0, fw = 0;
-        if (q.kind === 'health') { if (va <= 1 && vb <= 1) sw = 10 - (va + vb); if (va >= 3 || vb >= 3) fw = va + vb + diff * 1.2; }
-        else if (q.kind === 'attach') { if (va <= 1 && vb <= 1) sw = 9 - (va + vb); if (diff >= 2) fw = diff * 2.3 + Math.max(va, vb); else if (va >= 3 && vb >= 3) fw = va + vb; }
-        else { if (diff === 0) sw = 9; else if (diff === 1) sw = 6.5; if (diff >= 2) fw = diff * 2.5 + ((q.dim === 'values' || q.dim === 'commitment') ? 2.5 : 0); }
-        return { q, idx, va, vb, diff, sw, fw };
+        if (q.kind === 'health') {
+          if (va <= 1.4 && vb <= 1.4) sw = 10 - (va + vb);
+          if (va >= 2.4 || vb >= 2.4) fw = va + vb + diff * 1.2;
+        } else if (q.kind === 'attach') {
+          if (va <= 1.4 && vb <= 1.4) sw = 9 - (va + vb);
+          if (diff >= 1.6) fw = diff * 2.3 + Math.max(va, vb);
+          else if (va >= 2.4 && vb >= 2.4) fw = va + vb;
+        } else {
+          if (diff <= 1.2) sw = 9.5 - diff * 3;
+          if (diff >= 1.6) fw = diff * 2.5 + ((q.dim === 'values' || q.dim === 'commitment') ? 2.5 : 0);
+        }
+        return { q, idx, va: pctA, vb: pctB, diff: pctDiff, sw, fw };
       });
       const topN = mode === '72' ? 5 : 4;
       const topStrengths = [...questionDiffs].filter(x => x.sw > 0).sort((x, y) => y.sw - x.sw).slice(0, topN);
@@ -942,16 +956,18 @@
     }
 
     // =========================================================================
-    // 4. AI EXPORT ENGINE (Supports both 36Q and 72Q Full Datasets)
+    // 4. AI EXPORT ENGINE (0-100% Continuous Precision)
     // =========================================================================
     function buildStructuredJSON(r) {
       return {
-        schema: r.mode === '72' ? 'SyncMapPro-v3-72Q' : 'SyncMapPro-v2-36Q',
-        edition: r.mode === '72' ? '72题专业全景版' : '36题标准深度版',
+        schema: r.mode === '72' ? 'SyncMapPro-v5-72Q-Stepless' : 'SyncMapPro-v4-36Q-Stepless',
+        edition: r.mode === '72' ? '72题全景版 (0-100%无极精度)' : '36题标准版 (0-100%无极精度)',
         generatedAt: new Date().toISOString(),
         summary: { overallCompatibility: r.overall, shortTermChemistry: r.chemistryScore, longTermSustainability: r.sustainabilityScore, archetype: r.archetype.title, dimensionScores: r.dimScores },
         partners: [r.A, r.B].map(p => ({
-          nickname: p.name, mbti: p.mbti, mbtiAxes_0to8: p.mbtiAxes, big5_0to100: p.big5,
+          nickname: p.name, mbti: p.mbti,
+          mbtiAxes_0to8: { ei: Number(p.mbtiAxes.ei.toFixed(2)), sn: Number(p.mbtiAxes.sn.toFixed(2)), tf: Number(p.mbtiAxes.tf.toFixed(2)), jp: Number(p.mbtiAxes.jp.toFixed(2)) },
+          big5_0to100: p.big5,
           attachment: { style: p.attachment.name, anxiety_0to4: Number(p.anx.toFixed(2)), avoidance_0to4: Number(p.avo.toFixed(2)) },
           conflict: { healthScore: p.conflictHealth, pace: p.conflictPace, gottmanFourHorsemenRisk_0to100: p.horsemen },
           loveLanguages: { primary: p.primaryLove, secondary: p.secondaryLove },
@@ -961,18 +977,19 @@
         keyDealbreakers: r.dealbreakers.map(d => ({ topic: d.label, status: d.badge, [r.A.name]: d.descA, [r.B.name]: d.descB })),
         allQuestionsComparison: r.questionDiffs.map(item => ({
           id: item.idx + 1, dimension: DIMENSIONS.find(d => d.id === item.q.dim).short, topic: item.q.topic,
-          question: item.q.q, leftPole_0: item.q.leftTag, rightPole_4: item.q.rightTag,
-          scoreA: item.va, scoreB: item.vb, diff: item.diff, summaryA: describePos(item.q, item.va), summaryB: describePos(item.q, item.vb)
+          question: item.q.q, leftPole_0pct: item.q.leftTag, rightPole_100pct: item.q.rightTag,
+          rightPctA: item.va, rightPctB: item.vb, pctDiff: item.diff,
+          summaryA: describePos(item.q, item.va), summaryB: describePos(item.q, item.vb)
         }))
       };
     }
 
     function buildAIPrompt(r, presetId) {
       if (presetId === 'json') return JSON.stringify(buildStructuredJSON(r), null, 2);
-      const qLabel = `${r.totalQuestions} 道`;
+      const qLabel = `${r.totalQuestions} 道（0%-100% 无极连续滑块精度）`;
       const roles = {
-        counselor: `请你扮演一位拥有 15 年临床经验的资深伴侣心理咨询师（精通成人依恋理论、Gottman 末日四骑士与关系疗法、大五人格与 Bowen 家庭系统理论）。请基于下方完整的 8 维测评结果与全部 ${qLabel}逐题对比数据，为我们做一次深度、具体、去模板化的双人关系分析：\n1. **底层心理动力学解析**：结合两人的 MBTI、大五情绪稳定性、依恋坐标和原生家庭底色，剖析我们潜意识里互相吸引的原因，以及最容易彼此误解的心理机制。\n2. **3 个高概率真实生活冲突剧本还原**：根据我们分歧最大的具体题目，还原未来在日常/同居/旅游/花钱/见家长等场景下最可能发生的争吵过程，并拆解双方没说出口的脆弱需求。\n3. **分阶段相处路线图**：分别给出「热恋/磨合初期」「长期稳定/同居期」「谈婚论嫁/重大决策期」最需要警惕的风险和行动建议。\n4. **量身定制《双人相处公约》（5 条具体可执行条款）**：每条直接对应我们的具体差异点。`,
-        realist: `请你扮演一位极度客观、清醒、不讨好、不灌鸡汤的长期关系评估顾问。请基于下方完整的 8 维测评结果与全部 ${qLabel}逐题对比数据，帮我们做一次冷静的现实评估：\n1. **最致命的 3 个长期隐患**：重点审视冲突修复能力、情绪稳定度、原生家庭边界、消费观、同居日常、婚姻节奏与生育观等现实底线，直言不讳指出哪些地方未来消耗最大。\n2. **区分“可磨合差异”与“结构性硬伤”**：将分歧分为「靠沟通能解决的习惯差异」和「几乎无法强行改变的价值观/底线冲突」两类。\n3. **关键验证问题清单**：列出 5 个决定进一步推进关系前，必须当面聊透的问题。\n4. **综合建议**：给出理性、中立的推进节奏建议。`,
+        counselor: `请你扮演一位拥有 15 年临床经验的资深伴侣心理咨询师（精通成人依恋理论、Gottman 末日四骑士与关系疗法、大五人格与 Bowen 家庭系统理论）。请基于下方完整的 8 维测评结果与全部 ${qLabel}逐题对比数据，为我们做一次深度、具体、去模板化的双人关系分析：\n1. **底层心理动力学解析**：结合两人的 MBTI、大五情绪稳定性、依恋坐标和原生家庭底色，剖析我们潜意识里互相吸引的原因，以及最容易彼此误解的心理机制。\n2. **3 个高概率真实生活冲突剧本还原**：根据我们百分比差值最大的具体题目，还原未来在日常/同居/旅游/花钱/见家长等场景下最可能发生的争吵过程，并拆解双方没说出口的脆弱需求。\n3. **分阶段相处路线图**：分别给出「热恋/磨合初期」「长期稳定/同居期」「谈婚论嫁/重大决策期」最需要警惕的风险和行动建议。\n4. **量身定制《双人相处公约》（5 条具体可执行条款）**：每条直接对应我们的具体差异点。`,
+        realist: `请你扮演一位极度客观、清醒、不讨好、不灌鸡汤的长期关系评估顾问。请基于下方完整的 8 维测评结果与全部 ${qLabel}逐题对比数据，帮我们做一次冷静的现实评估：\n1. **最致命的 3 个长期隐患**：重点审视冲突修复能力、情绪稳定度、原生家庭边界、消费观、同居日常、婚姻节奏与生育观等现实底线，直言不讳指出哪些地方未来消耗最大。\n2. **区分“可磨合差异”与“结构性硬伤”**：将分歧分为「靠沟通能解决的温和习惯差异」和「几乎无法强行改变的极端价值观/底线冲突」两类。\n3. **关键验证问题清单**：列出 5 个决定进一步推进关系前，必须当面聊透的问题。\n4. **综合建议**：给出理性、中立的推进节奏建议。`,
         scripts: `请你扮演一位高情商伴侣沟通教练。请基于下方两人的 MBTI、依恋风格、爱的语言、冲突节奏以及全部 ${qLabel}完整数据，为我们打造一份拿来就能用的《双人沟通与情绪急救手册》：\n1. **情绪急救话术（分人物定制）**：分别写出「当 ${r.A.name} 难过/不安时，${r.B.name} 最有效的 3 句话 vs 最踩雷的 3 句话」以及反过来的版本。\n2. **专属吵架暂停与破冰剧本**：针对我们的冲突节奏差异，设计具体的暂停暗号、冷静期规则和事后 10 分钟复盘流程。\n3. **爱的语言日常落地清单**：为双方各列出 5 件低成本、高幸福感的日常小事，精准命中对方的第一和第二爱语。\n4. **每月一次关系体检问题（5 题）**。`
       };
       const horsemenLine = r.mode === '72'
@@ -983,20 +1000,20 @@
           ]
         : [];
       const md = [
-        `## 一、双人核心总览（${r.mode === '72' ? '72题专业全景版' : '36题标准深度版'}）`,
+        `## 一、双人核心总览（${r.mode === '72' ? '72题全景版' : '36题标准版'} · 0-100% 无极光谱精度）`,
         `- **测试双方**：${r.A.name}（${r.A.mbti} · ${r.A.attachment.name}） × ${r.B.name}（${r.B.mbti} · ${r.B.attachment.name}）`,
         `- **综合契合度**：${r.overall}%（关系原型：${r.archetype.title}）`,
         `- **短期心动吸引力**：${r.chemistryScore}% ｜ **长期稳定底盘**：${r.sustainabilityScore}%`, ``,
         `## 二、八大心理学维度得分`,
         ...DIMENSIONS.map(d => `- **${d.name}**（权重 ${Math.round(d.weight * 100)}%）：**${r.dimScores[d.id]}%** — ${r.dimInsights[d.id]}`), ``,
         `## 三、双方精细画像参数`,
-        `- **${r.A.name}**：MBTI=${r.A.mbti} (E→I:${r.A.mbtiAxes.ei.toFixed(1)}/8, S→N:${r.A.mbtiAxes.sn.toFixed(1)}/8, T→F:${r.A.mbtiAxes.tf.toFixed(1)}/8, J→P:${r.A.mbtiAxes.jp.toFixed(1)}/8)｜大五(稳定${r.A.big5.stability}%, 宜人${r.A.big5.agreeableness}%, 尽责${r.A.big5.conscientiousness}%, 开放${r.A.big5.openness}%)｜依恋(${r.A.attachment.name}, 焦虑${r.A.anx.toFixed(1)}/4, 回避${r.A.avo.toFixed(1)}/4)｜冲突(${r.A.conflictPace}, 健康度${r.A.conflictHealth}%)｜爱语(${r.A.primaryLove}/${r.A.secondaryLove})｜原生家庭(${r.A.familyStyle})`,
-        `- **${r.B.name}**：MBTI=${r.B.mbti} (E→I:${r.B.mbtiAxes.ei.toFixed(1)}/8, S→N:${r.B.mbtiAxes.sn.toFixed(1)}/8, T→F:${r.B.mbtiAxes.tf.toFixed(1)}/8, J→P:${r.B.mbtiAxes.jp.toFixed(1)}/8)｜大五(稳定${r.B.big5.stability}%, 宜人${r.B.big5.agreeableness}%, 尽责${r.B.big5.conscientiousness}%, 开放${r.B.big5.openness}%)｜依恋(${r.B.attachment.name}, 焦虑${r.B.anx.toFixed(1)}/4, 回避${r.B.avo.toFixed(1)}/4)｜冲突(${r.B.conflictPace}, 健康度${r.B.conflictHealth}%)｜爱语(${r.B.primaryLove}/${r.B.secondaryLove})｜原生家庭(${r.B.familyStyle})`,
+        `- **${r.A.name}**：MBTI=${r.A.mbti} (E→I:${r.A.mbtiAxes.ei.toFixed(2)}/8, S→N:${r.A.mbtiAxes.sn.toFixed(2)}/8, T→F:${r.A.mbtiAxes.tf.toFixed(2)}/8, J→P:${r.A.mbtiAxes.jp.toFixed(2)}/8)｜大五(稳定${r.A.big5.stability}%, 宜人${r.A.big5.agreeableness}%, 尽责${r.A.big5.conscientiousness}%, 开放${r.A.big5.openness}%)｜依恋(${r.A.attachment.name}, 焦虑${r.A.anx.toFixed(2)}/4, 回避${r.A.avo.toFixed(2)}/4)｜冲突(${r.A.conflictPace}, 健康度${r.A.conflictHealth}%)｜爱语(${r.A.primaryLove}/${r.A.secondaryLove})｜原生家庭(${r.A.familyStyle})`,
+        `- **${r.B.name}**：MBTI=${r.B.mbti} (E→I:${r.B.mbtiAxes.ei.toFixed(2)}/8, S→N:${r.B.mbtiAxes.sn.toFixed(2)}/8, T→F:${r.B.mbtiAxes.tf.toFixed(2)}/8, J→P:${r.B.mbtiAxes.jp.toFixed(2)}/8)｜大五(稳定${r.B.big5.stability}%, 宜人${r.B.big5.agreeableness}%, 尽责${r.B.big5.conscientiousness}%, 开放${r.B.big5.openness}%)｜依恋(${r.B.attachment.name}, 焦虑${r.B.anx.toFixed(2)}/4, 回避${r.B.avo.toFixed(2)}/4)｜冲突(${r.B.conflictPace}, 健康度${r.B.conflictHealth}%)｜爱语(${r.B.primaryLove}/${r.B.secondaryLove})｜原生家庭(${r.B.familyStyle})`,
         ...horsemenLine, ``,
         `## 四、现实底线与核心议题对齐表`,
         ...r.dealbreakers.map(d => `- [${d.badge}] ${d.label}：${r.A.name}（${d.descA}） vs ${r.B.name}（${d.descB}）`), ``,
-        `## 五、全部 ${r.totalQuestions} 道原始情景题完整对比数据（0=极偏左，2=居中，4=极偏右）`,
-        ...r.questionDiffs.map(item => `${String(item.idx + 1).padStart(2, '0')}. [${DIMENSIONS.find(d => d.id === item.q.dim).short}·${item.q.topic}] ${item.q.leftTag}(0) ↔ ${item.q.rightTag}(4) ｜ ${r.A.name}=${item.va}，${r.B.name}=${item.vb}（差值=${item.diff}）`)
+        `## 五、全部 ${r.totalQuestions} 道无极光谱原始对比数据（0%=完全左侧，50%=均衡居中，100%=完全右侧）`,
+        ...r.questionDiffs.map(item => `${String(item.idx + 1).padStart(2, '0')}. [${DIMENSIONS.find(d => d.id === item.q.dim).short}·${item.q.topic}] ${item.q.leftTag}(0%) ↔ ${item.q.rightTag}(100%) ｜ ${r.A.name}=${describePos(item.q, item.va)}，${r.B.name}=${describePos(item.q, item.vb)}（跨度差=${item.diff}%）`)
       ].join('\n');
       return `${roles[presetId]}\n\n---\n\n${md}\n\n---\n请用中文、结构清晰且富有洞察力的语言回答；并在最后主动问我们 2-3 个补充背景问题（如相识时长、是否同城、年龄阶段等），以便我们继续深入追问。`;
     }
@@ -1021,7 +1038,7 @@
             stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
             transform="rotate(-90 66 66)" />
           <text x="66" y="64" text-anchor="middle" fill="var(--ink)" font-size="30" font-weight="700">${score}%</text>
-          <text x="66" y="84" text-anchor="middle" fill="var(--ink-muted)" font-size="12">综合契合度</text>
+          <text x="66" y="84" text-anchor="middle" fill="var(--ink-muted)" font-size="12">综合同频度</text>
         </svg>
       `;
     }
@@ -1071,19 +1088,24 @@
     }
 
     // =========================================================================
-    // 6. STATE, DRAFT AUTOSAVE & RENDERERS
+    // 6. MULTI-LAYER PERSISTENCE ENGINE (Session + Context Drafts + Vault + Hash)
     // =========================================================================
-    const DRAFT_KEY = 'syncmap_pro_draft_v3';
+    const SESSION_KEY = 'syncmap_session_v4';
+    const CTX_DRAFTS_KEY = 'syncmap_ctx_drafts_v4';
+    const VAULT_KEY = 'syncmap_vault_v4';
 
     const state = {
       view: 'home',
-      mode: '36', // '36' | '72'
+      mode: '36',
       role: 'A',
       userName: '',
       partnerProfile: null,
       myProfile: null,
       answers: new Array(36).fill(null),
       currentQ: 0,
+      tempVal: 50,
+      autoNext: false,
+      isDemo: false,
       inviteInput: '',
       inviteError: '',
       returnCodeInput: '',
@@ -1091,36 +1113,131 @@
       reportData: null,
       aiPreset: 'counselor',
       showAiPreview: false,
-      showAllMatrix: false,
-      savedDraft: null
+      showAllMatrix: false
     };
 
-    function saveDraft() {
-      try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({
-          mode: state.mode, role: state.role, userName: state.userName,
-          partnerCode: state.partnerProfile ? state.partnerProfile.code : null,
-          answers: state.answers, currentQ: state.currentQ, ts: Date.now()
-        }));
-      } catch (_) {}
-    }
-    function loadDraft() {
-      try {
-        const raw = localStorage.getItem(DRAFT_KEY);
-        if (!raw) return null;
-        const d = JSON.parse(raw);
-        const answered = Array.isArray(d.answers) ? d.answers.filter(v => v !== null).length : 0;
-        if (answered > 0 && answered < d.answers.length) return d;
-      } catch (_) {}
-      return null;
-    }
-    function clearDraft() {
-      state.savedDraft = null;
-      try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+    function getContextKey(role, mode, partnerProfile) {
+      return (role === 'B' && partnerProfile && partnerProfile.code)
+        ? `B:${partnerProfile.code}`
+        : `A:${mode}`;
     }
 
+    function readJsonStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) { return fallback; }
+    }
+
+    function writeJsonStorage(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+    }
+
+    function syncUrlHashCheckpoint() {
+      try {
+        if (!window.history || !window.history.replaceState) return;
+        const base = window.location.pathname + window.location.search;
+        if (state.view === 'quiz' && !state.isDemo) {
+          const token = encodeDraftCheckpoint({
+            mode: state.mode,
+            role: state.role,
+            autoNext: state.autoNext,
+            currentQ: state.currentQ,
+            tempVal: state.tempVal,
+            userName: state.userName,
+            partnerCode: state.partnerProfile ? state.partnerProfile.code : null,
+            answers: state.answers
+          });
+          if (token) window.history.replaceState(null, '', `${base}#draft=${token}`);
+        } else if (window.location.hash && window.location.hash.includes('draft=')) {
+          window.history.replaceState(null, '', base);
+        }
+      } catch (_) {}
+    }
+
+    function persistSession() {
+      if (state.isDemo) return;
+      const snap = {
+        view: state.view,
+        mode: state.mode,
+        role: state.role,
+        userName: state.userName,
+        partnerCode: state.partnerProfile ? state.partnerProfile.code : null,
+        myCode: state.myProfile ? state.myProfile.code : null,
+        reportPartnerCode: (state.view === 'report' && state.reportData && state.reportData.B) ? state.reportData.B.code : null,
+        reportInitiatorCode: (state.view === 'report' && state.reportData && state.reportData.A) ? state.reportData.A.code : null,
+        answers: state.answers,
+        currentQ: state.currentQ,
+        tempVal: state.tempVal,
+        autoNext: state.autoNext,
+        ts: Date.now()
+      };
+      writeJsonStorage(SESSION_KEY, snap);
+
+      // If currently in a quiz, also save into context-keyed drafts dictionary
+      if (state.view === 'quiz' && Array.isArray(state.answers)) {
+        const answeredCount = state.answers.filter(v => v !== null).length;
+        if (answeredCount < state.answers.length) {
+          const drafts = readJsonStorage(CTX_DRAFTS_KEY, {});
+          const ctxKey = getContextKey(state.role, state.mode, state.partnerProfile);
+          drafts[ctxKey] = {
+            ctxKey,
+            mode: state.mode,
+            role: state.role,
+            userName: state.userName,
+            partnerCode: state.partnerProfile ? state.partnerProfile.code : null,
+            partnerName: state.partnerProfile ? state.partnerProfile.name : null,
+            answers: state.answers,
+            currentQ: state.currentQ,
+            tempVal: state.tempVal,
+            autoNext: state.autoNext,
+            ts: Date.now()
+          };
+          writeJsonStorage(CTX_DRAFTS_KEY, drafts);
+        }
+      }
+      syncUrlHashCheckpoint();
+    }
+
+    function removeContextDraft(ctxKey) {
+      const drafts = readJsonStorage(CTX_DRAFTS_KEY, {});
+      if (drafts[ctxKey]) {
+        delete drafts[ctxKey];
+        writeJsonStorage(CTX_DRAFTS_KEY, drafts);
+      }
+    }
+
+    function listContextDrafts() {
+      const drafts = readJsonStorage(CTX_DRAFTS_KEY, {});
+      return Object.values(drafts)
+        .filter(d => Array.isArray(d.answers) && d.answers.some(v => v !== null) && d.answers.some(v => v === null))
+        .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    }
+
+    function saveToVault(entry) {
+      const vault = readJsonStorage(VAULT_KEY, []);
+      const filtered = vault.filter(x => x.id !== entry.id);
+      filtered.unshift({ ...entry, ts: Date.now() });
+      writeJsonStorage(VAULT_KEY, filtered.slice(0, 10));
+    }
+
+    function listVault() {
+      return readJsonStorage(VAULT_KEY, []);
+    }
+
+    function removeVaultItem(id) {
+      const vault = readJsonStorage(VAULT_KEY, []).filter(x => x.id !== id);
+      writeJsonStorage(VAULT_KEY, vault);
+      render(true);
+      showToast('已移除该条本地记录');
+    }
+
+    // =========================================================================
+    // 7. VIEW RENDERERS
+    // =========================================================================
     function showToast(msg) {
-      const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
+      const el = document.getElementById('toast'); if (!el) return;
+      el.textContent = msg; el.classList.add('show');
       clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600);
     }
     async function copyText(text, msg) {
@@ -1133,7 +1250,11 @@
 
     function renderHome() {
       const invited = state.role === 'B' && state.partnerProfile;
-      const draft = state.savedDraft;
+      const drafts = listContextDrafts();
+      const vault = listVault();
+      const invitedCtxKey = invited ? getContextKey('B', state.partnerProfile.mode, state.partnerProfile) : null;
+      const invitedDraft = invited ? drafts.find(d => d.ctxKey === invitedCtxKey) : null;
+      const invitedVaultReport = invited ? vault.find(v => v.type === 'report' && (v.codeA === state.partnerProfile.code || v.codeB === state.partnerProfile.code)) : null;
 
       return `
         <div class="fade-in stack-lg">
@@ -1148,20 +1269,31 @@
             </div>
             <h1 class="title-xl">同频与回响 · 探索彼此的相处波长</h1>
             <p class="text-sm muted">
-              融合 <strong>8 大心理学维度</strong>，提供 <strong>36 题标准版</strong> 与 <strong>72 题全景版</strong>。从认知偏好、情绪节律到生活视角，绘制两个人的同频图谱——你先完成后发给对方，答完即刻解锁双人对照报告，并支持<strong>一键导出给 AI 深度解读</strong>。
+              融合 <strong>8 大心理学维度</strong>，提供 <strong>36 题标准版</strong> 与 <strong>72 题全景版</strong>，支持 <strong>0–100% 无极光谱调节</strong> 与 <strong>退出自动续答</strong>。你先完成后发给对方，答完即刻解锁双人对照图谱，并支持<strong>一键导出给 AI 深度解读</strong>。
             </p>
           </header>
 
-          ${draft && !invited ? `
-            <section class="card-soft row-between" style="border-color:var(--accent);">
-              <div class="stack-xs">
-                <div class="title-sm">检测到未完成的本地答题进度（${draft.mode} 题版 · 已答 ${draft.answers.filter(v => v !== null).length}/${draft.answers.length} 题）</div>
-                <p class="text-xs muted">答题人：${escapeHtml(draft.userName || '未命名')}，随时可接着上次继续作答。</p>
-              </div>
-              <div class="row-gap">
-                <button type="button" class="btn btn-primary" style="padding:7px 14px;font-size:12.5px;" onclick="resumeDraft()">继续上次答题</button>
-                <button type="button" class="btn-ghost" onclick="discardDraft()">清空进度</button>
-              </div>
+          ${drafts.length > 0 && !invited ? `
+            <section class="card-soft stack-sm" style="border-color:var(--accent);">
+              <div class="accent-label">未完成的本地答题进度（随时继续，退出不丢失）</div>
+              ${drafts.map(d => {
+                const doneCount = d.answers.filter(v => v !== null).length;
+                return `
+                  <div class="sub-box row-between">
+                    <div class="stack-xs">
+                      <div class="title-sm">
+                        ${escapeHtml(d.userName || '我')} · ${d.mode} 题版（已答 ${doneCount}/${d.answers.length} 题）
+                        ${d.partnerName ? `<span class="accent-label"> · 回应 ${escapeHtml(d.partnerName)} 的邀请</span>` : ''}
+                      </div>
+                      <div class="text-xs muted">上次停在第 ${ (d.currentQ || 0) + 1 } 题</div>
+                    </div>
+                    <div class="row-gap">
+                      <button type="button" class="btn btn-primary" style="padding:7px 14px;font-size:12.5px;" onclick="resumeContextDraft('${escapeHtml(d.ctxKey)}')">继续答题 →</button>
+                      <button type="button" class="btn-ghost" onclick="discardContextDraft('${escapeHtml(d.ctxKey)}')">删除</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
             </section>
           ` : ''}
 
@@ -1173,13 +1305,31 @@
                   <span class="pill-badge tag-accent">${state.partnerProfile.mode === '72' ? '72 题 · 全景版' : '36 题 · 标准版'}</span>
                 </div>
                 <h2 class="title-lg">${escapeHtml(state.partnerProfile.name)} 已完成 ${state.partnerProfile.mode} 题，邀你一起解锁同频图谱</h2>
-                <p class="text-xs muted">已自动为你匹配相同的 ${state.partnerProfile.mode} 题版本。所有答案仅在本地计算、不上传服务器；答完即刻查看双人对照图谱并可导出给 AI 解读。</p>
+                <p class="text-xs muted">已自动为你匹配相同的 ${state.partnerProfile.mode} 题无极光谱版本。全程本地计算且实时自动保存，中途切回微信或关闭页面也不会丢失进度。</p>
               </div>
-              <div class="row-gap">
-                <input id="input-name-b" class="input" style="flex:1;min-width:180px;" type="text" maxlength="16" placeholder="输入你的昵称（如：林溪）" value="${escapeHtml(state.userName)}" />
-                <button type="button" class="btn btn-primary" onclick="startQuizAsB()">开始我的 ${state.partnerProfile.mode} 题测试</button>
+
+              ${invitedDraft ? `
+                <div class="sub-box row-between" style="border-color:var(--accent);background:var(--accent-soft);">
+                  <div class="stack-xs">
+                    <strong class="text-sm">检测到你已答了 ${invitedDraft.answers.filter(v => v !== null).length} / ${invitedDraft.answers.length} 题</strong>
+                    <span class="text-xs muted">上次停在第 ${(invitedDraft.currentQ || 0) + 1} 题（昵称：${escapeHtml(invitedDraft.userName || '未填')}）</span>
+                  </div>
+                  <div class="row-gap">
+                    <button type="button" class="btn btn-primary" onclick="resumeContextDraft('${escapeHtml(invitedDraft.ctxKey)}')">继续上次答题 →</button>
+                    <button type="button" class="btn btn-secondary" onclick="restartQuizAsB()">重新开始</button>
+                  </div>
+                </div>
+              ` : `
+                <div class="row-gap">
+                  <input id="input-name-b" class="input" style="flex:1;min-width:180px;" type="text" maxlength="16" placeholder="输入你的昵称（如：林溪）" value="${escapeHtml(state.userName)}" />
+                  <button type="button" class="btn btn-primary" onclick="startQuizAsB()">开始我的 ${state.partnerProfile.mode} 题测试</button>
+                </div>
+              `}
+
+              <div class="row-between">
+                <button type="button" class="btn-ghost" onclick="resetToInitiator()">改为由我发起新测试</button>
+                ${invitedVaultReport ? `<button type="button" class="btn-link" onclick="openVaultItem('${escapeHtml(invitedVaultReport.id)}')">查看上次已解锁的双人图谱 →</button>` : ''}
               </div>
-              <div><button type="button" class="btn-ghost" onclick="resetToInitiator()">改为由我发起新测试</button></div>
             </section>
           ` : `
             <div class="grid-2">
@@ -1193,7 +1343,7 @@
                         <strong class="text-sm">36 题标准版</strong>
                         ${state.mode === '36' ? `<span class="accent-label">已选</span>` : ''}
                       </div>
-                      <p class="text-xs muted" style="margin-top:4px;">约 5 分钟 · 8 大维度核心波长精测，轻松无压力。</p>
+                      <p class="text-xs muted" style="margin-top:4px;">约 5 分钟 · 8 大维度核心波长无极精测，轻松无压力。</p>
                     </button>
                     <button type="button" class="edition-card ${state.mode === '72' ? 'active' : ''}" onclick="selectMode('72')">
                       <div class="row-between">
@@ -1206,7 +1356,7 @@
                 </div>
                 <div class="stack-sm">
                   <input id="input-name-a" class="input" type="text" maxlength="16" placeholder="你的昵称（如：阿哲）" value="${escapeHtml(state.userName)}" />
-                  <button type="button" class="btn btn-primary btn-full" onclick="startQuizAsA()">开始测试（${state.mode} 题版）</button>
+                  <button type="button" class="btn btn-primary btn-full" onclick="startQuizAsA()">开始测试（${state.mode} 题无极版）</button>
                 </div>
               </section>
 
@@ -1214,7 +1364,7 @@
                 <div class="stack-xs">
                   <div class="text-xs muted" style="font-weight:600;">方式二 · 接受邀请</div>
                   <h2 class="title-md">我有 TA 发来的测试口令</h2>
-                  <p class="text-xs muted">粘贴对方发来的整段微信消息或 <span class="mono">SYNC2-</span>（36题）/ <span class="mono">SYNC3-</span>（72题）口令，系统会自动识别对应版本并开始答题。</p>
+                  <p class="text-xs muted">粘贴对方发来的整段微信消息或 <span class="mono">SYNC4-</span>（36题）/ <span class="mono">SYNC5-</span>（72题）口令（同时兼容旧版 SYNC2/3），自动识别版本并开始答题。</p>
                 </div>
                 <div class="stack-sm">
                   <textarea id="input-invite-code" class="textarea" rows="3" placeholder="粘贴对方的邀请口令或完整消息...">${escapeHtml(state.inviteInput)}</textarea>
@@ -1225,10 +1375,42 @@
             </div>
           `}
 
+          ${vault.length > 0 ? `
+            <section class="card stack-sm">
+              <div class="row-between">
+                <div>
+                  <h3 class="title-sm">我的本地存档匣（已完成答卷 & 双人图谱）</h3>
+                  <p class="text-xs muted">即使关掉网页去等对方回复，重新打开也能随时在这里找回你的专属口令或历史双人报告</p>
+                </div>
+              </div>
+              <div class="stack-xs">
+                ${vault.map(item => `
+                  <div class="sub-box row-between text-xs">
+                    <div class="stack-xs" style="min-width:0;flex:1;">
+                      <div>
+                        <span class="pill-badge ${item.type === 'report' ? 'tag-good' : 'tag-accent'}" style="margin-right:6px;">
+                          ${item.type === 'report' ? `双人图谱 · ${item.overall}%` : '待合体个人答卷'}
+                        </span>
+                        <strong>${escapeHtml(item.title)}</strong>
+                        <span class="muted">（${item.mode}题版）</span>
+                      </div>
+                    </div>
+                    <div class="row-gap">
+                      <button type="button" class="btn btn-secondary" style="padding:5px 11px;font-size:12px;" onclick="openVaultItem('${escapeHtml(item.id)}')">
+                        ${item.type === 'report' ? '查看图谱' : '分享 / 粘贴对方口令'}
+                      </button>
+                      <button type="button" class="btn-ghost" style="font-size:12px;" onclick="removeVaultItem('${escapeHtml(item.id)}')">移除</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          ` : ''}
+
           <section class="card stack-md">
             <div class="row-between">
-              <h3 class="title-sm">8 大专业测评维度（36 题精测 / 72 题全景）</h3>
-              <span class="text-xs muted">纯前端计算 · 自动草稿保存 · 支持 AI 导出</span>
+              <h3 class="title-sm">8 大专业测评维度（0–100% 无极连续光谱）</h3>
+              <span class="text-xs muted">纯前端计算 · 多重防丢存档 · 支持 AI 导出</span>
             </div>
             <div class="grid-4">
               ${DIMENSIONS.map((d, i) => `
@@ -1247,70 +1429,127 @@
       `;
     }
 
+    function getSliderFillStyle(v) {
+      if (v < 50) return `left:${v}%;width:${50 - v}%;background:var(--accent);`;
+      if (v > 50) return `left:50%;width:${v - 50}%;background:var(--sage);`;
+      return `left:49%;width:2%;background:var(--ink-muted);`;
+    }
+
     function renderQuiz() {
       const qs = getQuestions(state.mode);
       const idx = state.currentQ, q = qs[idx];
       const dim = DIMENSIONS.find(d => d.id === q.dim), dimIdx = DIMENSIONS.findIndex(d => d.id === q.dim);
-      const answered = state.answers.filter(v => v !== null).length, pct = Math.round(((idx + 1) / qs.length) * 100);
-      const val = state.answers[idx], isLast = idx === qs.length - 1, allDone = answered === qs.length;
+      const answered = state.answers.filter(v => v !== null).length;
+      const pct = Math.round(((idx + 1) / qs.length) * 100);
+      const savedVal = state.answers[idx];
+      const v = savedVal !== null ? savedVal : clamp(Math.round(state.tempVal ?? 50), 0, 100);
+      const leftPct = 100 - v;
+      const isLast = idx === qs.length - 1;
+      const thumbCls = v < 45 ? '' : v > 55 ? 'stepless-right' : 'stepless-mid';
+      const badgeTxt = sliderSemanticBadge(q, v);
 
       return `
         <div class="fade-in stack-md">
           <div class="row-between">
-            <button type="button" class="btn-ghost" onclick="confirmBackHome()">← 返回首页（进度已自动保存）</button>
-            <div class="text-xs muted">
-              <span class="pill-badge tag-accent" style="margin-right:6px;">${state.mode} 题版</span>
-              答题人：<strong>${escapeHtml(state.userName)}</strong>
-              ${state.partnerProfile ? ` · 与 <strong style="color:var(--accent);">${escapeHtml(state.partnerProfile.name)}</strong> 匹配中` : ''}
+            <button type="button" class="btn-ghost" onclick="confirmBackHome()">← 返回首页（进度已实时保存）</button>
+            <div class="row-gap text-xs muted">
+              <button type="button" class="btn-link" onclick="copyResumeLink()" title="即使切换浏览器或换设备也能无缝接着答">复制跨设备续答链接</button>
+              <span>·</span>
+              <span><strong style="color:var(--ink);">${escapeHtml(state.userName)}</strong> (${state.mode}题)</span>
+              ${state.partnerProfile ? `<span>× <strong style="color:var(--accent);">${escapeHtml(state.partnerProfile.name)}</strong></span>` : ''}
             </div>
           </div>
 
           <div class="stack-xs">
             <div class="row-between text-xs">
               <span style="color:var(--accent);font-weight:600;">第 ${dimIdx + 1}/8 章 · ${dim.name}</span>
-              <span class="mono muted">${String(idx + 1).padStart(2, '0')} / ${qs.length}</span>
+              <span class="mono muted">第 ${String(idx + 1).padStart(2, '0')} / ${qs.length} 题（已确认 ${answered} 题）</span>
             </div>
             <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
           </div>
 
           <section class="card stack-lg">
             <div class="stack-xs">
-              <div class="text-xs muted">${dim.theory} · ${q.topic}${q.tier === 'pro' ? ' · 72题全景进阶' : ''}</div>
+              <div class="row-between">
+                <span class="text-xs muted">${dim.theory} · ${q.topic}${q.tier === 'pro' ? ' · 72题全景进阶' : ''}</span>
+                <span id="q-saved-tag" class="text-xs ${savedVal !== null ? 'sage-label' : 'muted'}">
+                  ${savedVal !== null ? `✓ 已记录 (${100 - savedVal}% : ${savedVal}%)` : '拖动滑块或直接确认居中'}
+                </span>
+              </div>
               <h2 class="title-lg">${q.q}</h2>
             </div>
 
             <div class="grid-2">
-              <div class="sub-box stack-xs">
-                <div class="accent-label">← 左侧倾向 · ${q.leftTag}</div>
+              <div id="pole-card-left" class="sub-box stack-xs ${v <= 42 ? 'pole-active-left' : ''}">
+                <div class="row-between">
+                  <span class="accent-label">← ${q.leftTag}</span>
+                  <span id="pole-pct-left" class="mono accent-label">${leftPct}%</span>
+                </div>
                 <p class="text-sm">${q.left}</p>
               </div>
-              <div class="sub-box stack-xs">
-                <div class="text-xs" style="color:var(--sage);font-weight:600;">右侧倾向 · ${q.rightTag} →</div>
+              <div id="pole-card-right" class="sub-box stack-xs ${v >= 58 ? 'pole-active-right' : ''}">
+                <div class="row-between">
+                  <span class="sage-label">${q.rightTag} →</span>
+                  <span id="pole-pct-right" class="mono sage-label">${v}%</span>
+                </div>
                 <p class="text-sm">${q.right}</p>
               </div>
             </div>
 
-            <div class="stack-sm">
-              <div class="scale-grid">
-                ${SCALE_LABELS.map(item => `
-                  <button type="button" class="scale-btn ${val === item.v ? 'active' : ''}" onclick="selectAnswer(${item.v})">
-                    <span class="scale-num">${item.v + 1}</span>
-                    <span class="scale-txt">${item.short}</span>
-                  </button>
-                `).join('')}
+            <!-- Stepless 0..100% Spectrum Control -->
+            <div class="spectrum-box">
+              <div class="spectrum-readout">
+                <span id="readout-left" class="mono accent-label">左 ${leftPct}%</span>
+                <span id="readout-badge" class="spectrum-pill">${escapeHtml(badgeTxt)}</span>
+                <span id="readout-right" class="mono sage-label">${v}% 右</span>
               </div>
-              <div class="row-between text-xs muted">
-                <span>键盘按 1-5 可快速作答，←/→ 切题</span>
-                <span>已完成 ${answered} / ${qs.length} 题</span>
+
+              <div class="spectrum-track-wrap">
+                <div class="spectrum-rail">
+                  <div id="spectrum-fill-bar" class="spectrum-fill" style="${getSliderFillStyle(v)}"></div>
+                </div>
+                <div class="spectrum-center-tick"></div>
+                <input
+                  id="stepless-range"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value="${v}"
+                  class="stepless-input ${thumbCls}"
+                  aria-label="在左侧倾向与右侧倾向之间无极调节"
+                  oninput="onSliderInput(this.value)"
+                  onchange="onSliderChange(this.value)"
+                />
               </div>
+
+              <div class="anchor-row">
+                <button type="button" class="anchor-chip" onclick="snapSlider(0)">100% 左</button>
+                <button type="button" class="anchor-chip" onclick="snapSlider(25)">75% 左</button>
+                <button type="button" class="anchor-chip" onclick="snapSlider(50)">50% 居中</button>
+                <button type="button" class="anchor-chip" onclick="snapSlider(75)">75% 右</button>
+                <button type="button" class="anchor-chip" onclick="snapSlider(100)">100% 右</button>
+              </div>
+            </div>
+
+            <div class="row-between">
+              <label class="toggle-label">
+                <input type="checkbox" ${state.autoNext ? 'checked' : ''} onchange="toggleAutoNext(this.checked)" />
+                <span>松手后自动跳下一题</span>
+              </label>
+              <span class="text-xs muted">键盘 ←/→ 微调，Enter 确认下一题</span>
             </div>
           </section>
 
           <div class="row-between">
             <button type="button" class="btn btn-secondary" onclick="prevQuestion()" ${idx === 0 ? 'disabled' : ''}>← 上一题</button>
             ${!isLast
-              ? `<button type="button" class="btn btn-primary" onclick="nextQuestion()" ${val === null ? 'disabled' : ''}>下一题 →</button>`
-              : `<button type="button" class="btn btn-primary" onclick="finishQuiz()" ${!allDone ? 'disabled' : ''}>${state.partnerProfile ? `解锁 ${state.mode} 题深度双人报告 →` : '完成并生成邀请 →'}</button>`
+              ? `<button id="confirm-next-btn" type="button" class="btn btn-primary" style="flex:1;max-width:340px;" onclick="confirmCurrentAndNext()">
+                  确认 (${leftPct}% : ${v}%) · 下一题 →
+                </button>`
+              : `<button id="confirm-next-btn" type="button" class="btn btn-primary" style="flex:1;max-width:340px;" onclick="confirmLastAndFinish()">
+                  ${state.partnerProfile ? `确认并解锁 ${state.mode} 题双人图谱 →` : '确认并生成专属邀请 →'}
+                </button>`
             }
           </div>
 
@@ -1323,12 +1562,12 @@
 
     function renderShare() {
       const me = analyzePerson(state.myProfile), code = state.myProfile.code, shareUrl = buildShareUrl(code);
-      const editionLabel = me.mode === '72' ? '72 题专业全景版' : '36 题标准深度版';
+      const editionLabel = me.mode === '72' ? '72 题全景版' : '36 题标准版';
       return `
         <div class="fade-in stack-lg">
           <div class="row-between">
-            <button type="button" class="btn-ghost" onclick="goHome()">← 返回首页</button>
-            <span class="text-xs" style="color:var(--sage);font-weight:600;">✓ 你的 ${editionLabel} 已完成</span>
+            <button type="button" class="btn-ghost" onclick="goHome()">← 返回首页（答卷已存入本地存档匣）</button>
+            <span class="text-xs" style="color:var(--sage);font-weight:600;">✓ 你的 ${editionLabel} 已自动保存</span>
           </div>
 
           <section class="card stack-md">
@@ -1349,10 +1588,10 @@
             <div class="stack-xs">
               <div class="accent-label">下一步 · 发给 TA 完成匹配（${editionLabel}）</div>
               <h2 class="title-lg">把你的专属测试邀请发给对方</h2>
-              <p class="text-xs muted">你的 ${me.mode} 题答案已加密压缩进下方口令中，对方打开链接或粘贴口令后会自动进入相同的 ${editionLabel}，答完立刻解锁双人深度分析与 AI 导出。</p>
+              <p class="text-xs muted">你的无极光谱数据已加密压缩进下方口令，且已自动保存在本机。即便你现在关掉网页，等对方测完发回口令后，重新打开本页也能直接合体解锁报告。</p>
             </div>
             <div class="sub-box stack-xs">
-              <div class="text-xs muted">你的专属测试口令（${me.mode === '72' ? 'SYNC3 · 72题' : 'SYNC2 · 36题'}）</div>
+              <div class="text-xs muted">你的专属测试口令（${me.mode === '72' ? 'SYNC5 · 72题无极版' : 'SYNC4 · 36题无极版'}）</div>
               <div class="code-box">${escapeHtml(code)}</div>
             </div>
             <div class="row-gap">
@@ -1369,8 +1608,8 @@
           <section class="card stack-sm">
             <h3 class="title-sm">TA 做好并发回口令了吗？粘贴即刻合体解锁报告</h3>
             <div class="row-gap">
-              <input id="input-return-code" class="input" style="flex:1;min-width:180px;" type="text" placeholder="粘贴对方发回的 ${me.mode === '72' ? 'SYNC3' : 'SYNC2'}-... 口令或消息" value="${escapeHtml(state.returnCodeInput)}" />
-              <button type="button" class="btn btn-secondary" onclick="unlockWithReturnCode()">解锁双人报告</button>
+              <input id="input-return-code" class="input" style="flex:1;min-width:180px;" type="text" placeholder="粘贴对方发回的 SYNC4-/SYNC5- 口令或整段消息" value="${escapeHtml(state.returnCodeInput)}" />
+              <button type="button" class="btn btn-secondary" onclick="unlockWithReturnCode()">解锁双人图谱</button>
             </div>
             ${state.returnCodeError ? `<p class="text-xs tag-err">${escapeHtml(state.returnCodeError)}</p>` : ''}
           </section>
@@ -1403,9 +1642,9 @@
       return `
         <div class="fade-in stack-lg">
           <div class="row-between no-print">
-            <button type="button" class="btn-ghost" onclick="goHome()">← 返回首页 / 重新测试</button>
+            <button type="button" class="btn-ghost" onclick="goHome()">← 返回首页 / 本地存档匣</button>
             <div class="row-gap">
-              <span class="pill-badge tag-accent">${mode === '72' ? '72 题 · 专业全景报告' : '36 题 · 标准深度报告'}</span>
+              <span class="pill-badge tag-accent">${mode === '72' ? '72 题 · 全景图谱' : '36 题 · 标准图谱'}</span>
               <a href="#ai-export-section" class="btn btn-primary" style="padding:7px 14px;font-size:12.5px;">导出给 AI 深度分析 ↓</a>
               <button type="button" class="btn btn-secondary" style="padding:7px 12px;font-size:12.5px;" onclick="window.print()">打印 / 存 PDF</button>
             </div>
@@ -1435,11 +1674,11 @@
             </div>
           </section>
 
-          ${B.code && state.role === 'B' ? `
+          ${B.code && state.role === 'B' && !state.isDemo ? `
             <section class="card-soft row-between no-print" style="border-color:var(--accent);">
               <div class="stack-xs" style="flex:1;">
                 <div class="title-sm">把你的回传口令发给 ${escapeHtml(A.name)}</div>
-                <p class="text-xs muted">${escapeHtml(A.name)} 粘贴后也能解锁这份完整 ${totalQuestions} 题报告与 AI 导出功能。</p>
+                <p class="text-xs muted">${escapeHtml(A.name)} 在自己的页面粘贴后，也能解锁这份完整 ${totalQuestions} 题无极光谱报告与 AI 导出功能。</p>
               </div>
               <button type="button" class="btn btn-primary" onclick="copyReturnCodeForA()">复制我的回传口令</button>
             </section>
@@ -1471,7 +1710,7 @@
           <div class="grid-2">
             <section class="card stack-sm">
               <div class="row-between">
-                <span class="accent-label">成人依恋四象限坐标图 (ECR)</span>
+                <span class="accent-label">成人依恋四象限坐标图 (ECR 连续坐标)</span>
                 <div class="row-gap text-xs muted">
                   <span><span class="legend-dot" style="background:var(--person-a);"></span>${escapeHtml(A.name)}</span>
                   <span><span class="legend-dot" style="background:var(--person-b);"></span>${escapeHtml(B.name)}</span>
@@ -1493,12 +1732,11 @@
           </div>
 
           ${mode === '72' && A.horsemen && B.horsemen ? `
-            <!-- 72Q Exclusive: Gottman Four Horsemen Risk Radar -->
             <section class="card stack-md">
               <div class="row-between">
                 <div>
                   <div class="accent-label">72 题全景专属 · Gottman 末日四骑士风险仪</div>
-                  <h2 class="title-md">四大关系破坏因子预警（数值越低越安全）</h2>
+                  <h2 class="title-md">四大沟通破坏因子预警（无极百分比越低越安全）</h2>
                 </div>
                 <div class="row-gap text-xs muted">
                   <span><span class="legend-dot" style="background:var(--person-a);"></span>${escapeHtml(A.name)}</span>
@@ -1513,8 +1751,8 @@
                   { k: 'stonewalling', name: '冷战石墙', hint: '谈不拢时彻底断联、拒绝沟通' }
                 ].map(item => {
                   const va = A.horsemen[item.k], vb = B.horsemen[item.k], maxV = Math.max(va, vb);
-                  const cls = maxV >= 75 ? 'tag-err' : maxV >= 50 ? 'tag-warn' : 'tag-good';
-                  const lbl = maxV >= 75 ? '高风险' : maxV >= 50 ? '需留意' : '安全区';
+                  const cls = maxV >= 70 ? 'tag-err' : maxV >= 45 ? 'tag-warn' : 'tag-good';
+                  const lbl = maxV >= 70 ? '高风险' : maxV >= 45 ? '需留意' : '安全区';
                   return `
                     <div class="sub-box stack-xs">
                       <div class="row-between">
@@ -1543,7 +1781,7 @@
             </div>
             <div class="grid-2">
               <div class="stack-sm">
-                <div class="text-xs muted" style="font-weight:600;">MBTI 四轴倾向</div>
+                <div class="text-xs muted" style="font-weight:600;">MBTI 四轴连续位置</div>
                 ${[
                   ['外向社交(E)', '内向独处(I)', A.mbtiAxes.ei, B.mbtiAxes.ei],
                   ['务实细节(S)', '抽象灵感(N)', A.mbtiAxes.sn, B.mbtiAxes.sn],
@@ -1568,8 +1806,8 @@
 
           <section class="card stack-md">
             <div class="stack-xs">
-              <div class="accent-label">现实底线与长期生活核查</div>
-              <h2 class="title-md">决定能否走得远的 ${dealbreakers.length} 大关键议题</h2>
+              <div class="accent-label">现实视角与长期生活对照</div>
+              <h2 class="title-md">决定长期舒适度的 ${dealbreakers.length} 大关键议题</h2>
             </div>
             <div class="grid-2" style="gap:10px;">
               ${dealbreakers.map(d => {
@@ -1589,7 +1827,7 @@
 
           <div class="grid-2">
             <section class="card stack-sm">
-              <h3 class="title-sm" style="color:var(--sage);">✦ 你们最突出的 ${topStrengths.length} 大核心优势</h3>
+              <h3 class="title-sm" style="color:var(--sage);">✦ 你们最同频的 ${topStrengths.length} 大核心优势</h3>
               ${topStrengths.map(item => `
                 <div class="sub-box stack-xs text-xs">
                   <strong>${item.q.topic}</strong>
@@ -1599,7 +1837,7 @@
             </section>
 
             <section class="card stack-sm">
-              <h3 class="title-sm" style="color:var(--amber);">▲ 最需要提前沟通的 ${topFrictions.length} 个磨合点</h3>
+              <h3 class="title-sm" style="color:var(--amber);">▲ 最值得提前对齐的 ${topFrictions.length} 个差异点</h3>
               ${topFrictions.map(item => `
                 <div class="sub-box stack-xs text-xs">
                   <strong>${item.q.topic}</strong>
@@ -1637,10 +1875,10 @@
           <!-- AI EXPORT STUDIO -->
           <section id="ai-export-section" class="card card-highlight stack-md no-print">
             <div class="stack-xs">
-              <div class="accent-label">AI 深度咨询导出中心（支持全部 ${totalQuestions} 题原始数据）</div>
+              <div class="accent-label">AI 深度咨询导出中心（含全部 ${totalQuestions} 题 0–100% 无极精度数据）</div>
               <h2 class="title-lg">一键导出给 AI（ChatGPT / Claude / DeepSeek / Gemini / Kimi）进一步分析</h2>
               <p class="text-xs muted">
-                自动打包你们的 <strong>8 维得分、双方画像参数${mode === '72' ? '、四骑士风险' : ''}与全部 ${totalQuestions} 题逐题对比数据</strong>，附带专业心理学咨询提示词。直接粘贴进任意 AI 对话框，或下载 <span class="mono">.md</span> 作为附件上传。
+                自动打包你们的 <strong>8 维得分、双方精细连续坐标${mode === '72' ? '、四骑士风险' : ''}与全部 ${totalQuestions} 题百分比对比数据</strong>，附带专业心理学提示词。
               </p>
             </div>
             <div class="grid-2">
@@ -1661,7 +1899,7 @@
             </div>
             <div>
               <button type="button" class="btn-link" onclick="toggleAiPreview()">
-                ${state.showAiPreview ? '收起导出内容预览 ▲' : `预览即将发给 AI 的完整提示词与 ${totalQuestions} 题数据 ▼`}
+                ${state.showAiPreview ? '收起导出内容预览 ▲' : `预览即将发给 AI 的完整提示词与 ${totalQuestions} 题无极数据 ▼`}
               </button>
               ${state.showAiPreview ? `<textarea readonly rows="12" class="textarea mono" style="margin-top:10px;">${escapeHtml(aiPreview)}</textarea>` : ''}
             </div>
@@ -1671,8 +1909,8 @@
           <section class="card stack-sm">
             <div class="row-between">
               <div>
-                <h3 class="title-sm">全部 ${totalQuestions} 道情景题逐题详细对比</h3>
-                <p class="text-xs muted">查看每一道题上双方的具体站位与差异度</p>
+                <h3 class="title-sm">全部 ${totalQuestions} 道情景题无极光谱对比</h3>
+                <p class="text-xs muted">查看每一道题上双方的精确百分比倾向与跨度差</p>
               </div>
               <button type="button" class="btn btn-secondary no-print" style="padding:7px 12px;font-size:12.5px;" onclick="toggleAllMatrix()">
                 ${state.showAllMatrix ? '收起明细 ▲' : `展开全部 ${totalQuestions} 题 ▼`}
@@ -1682,19 +1920,19 @@
               <div class="table-wrap">
                 <table class="matrix">
                   <thead>
-                    <tr><th>#</th><th>维度与议题</th><th>${escapeHtml(A.name)}</th><th>${escapeHtml(B.name)}</th><th>差异</th></tr>
+                    <tr><th>#</th><th>维度与议题</th><th>${escapeHtml(A.name)}</th><th>${escapeHtml(B.name)}</th><th>跨度差</th></tr>
                   </thead>
                   <tbody>
                     ${questionDiffs.map(item => {
                       const dShort = DIMENSIONS.find(d => d.id === item.q.dim).short;
-                      const col = item.diff <= 1 ? 'var(--sage)' : item.diff === 2 ? 'var(--accent)' : 'var(--amber)';
+                      const col = item.diff <= 25 ? 'var(--sage)' : item.diff <= 50 ? 'var(--accent)' : 'var(--amber)';
                       return `
                         <tr>
                           <td class="mono muted">${String(item.idx + 1).padStart(2, '0')}</td>
                           <td><span class="muted">[${dShort}]</span> <strong>${item.q.topic}</strong></td>
                           <td>${describePos(item.q, item.va)}</td>
                           <td>${describePos(item.q, item.vb)}</td>
-                          <td class="mono" style="color:${col};font-weight:600;">${item.diff === 0 ? '一致' : '差 ' + item.diff}</td>
+                          <td class="mono" style="color:${col};font-weight:600;">${item.diff === 0 ? '0% 完全一致' : item.diff + '%'}</td>
                         </tr>
                       `;
                     }).join('')}
@@ -1705,14 +1943,14 @@
           </section>
 
           <footer class="text-xs muted" style="text-align:center;">
-            SyncMap Pro · 融合 MBTI、Big Five、ECR 成人依恋、Gottman 末日四骑士、5 Love Languages、Bowen 家庭系统与 Sternberg 承诺维度
+            SyncMap · 融合 MBTI、Big Five、ECR 成人依恋、Gottman 关系研究、5 Love Languages、Bowen 家庭系统与 Sternberg 承诺维度
           </footer>
         </div>
       `;
     }
 
     // =========================================================================
-    // 7. HANDLERS
+    // 8. INTERACTION HANDLERS (60fps DOM Slider Updates + Full Persistence)
     // =========================================================================
     function render(keepScroll) {
       const app = document.getElementById('app');
@@ -1723,88 +1961,297 @@
       if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function selectMode(m) { state.mode = m; render(true); }
+    function syncTempValForQuestion(idx) {
+      const saved = state.answers[idx];
+      state.tempVal = (saved !== null && saved !== undefined) ? saved : 50;
+    }
+
+    // Direct 60fps DOM update during drag without re-mounting <input type="range">
+    function onSliderInput(rawVal) {
+      const v = clamp(Math.round(Number(rawVal)), 0, 100);
+      const leftPct = 100 - v;
+      state.tempVal = v;
+      state.answers[state.currentQ] = v; // Immediately record answer on touch/slide!
+
+      const qs = getQuestions(state.mode);
+      const q = qs[state.currentQ];
+      const isLast = state.currentQ === qs.length - 1;
+
+      const fill = document.getElementById('spectrum-fill-bar');
+      if (fill) fill.setAttribute('style', getSliderFillStyle(v));
+
+      const rangeEl = document.getElementById('stepless-range');
+      if (rangeEl) {
+        rangeEl.classList.remove('stepless-right', 'stepless-mid');
+        if (v > 55) rangeEl.classList.add('stepless-right');
+        else if (v >= 45) rangeEl.classList.add('stepless-mid');
+      }
+
+      const rl = document.getElementById('readout-left'); if (rl) rl.textContent = `左 ${leftPct}%`;
+      const rr = document.getElementById('readout-right'); if (rr) rr.textContent = `${v}% 右`;
+      const rb = document.getElementById('readout-badge'); if (rb) rb.textContent = sliderSemanticBadge(q, v);
+
+      const pl = document.getElementById('pole-pct-left'); if (pl) pl.textContent = `${leftPct}%`;
+      const pr = document.getElementById('pole-pct-right'); if (pr) pr.textContent = `${v}%`;
+      const cl = document.getElementById('pole-card-left'); if (cl) cl.classList.toggle('pole-active-left', v <= 42);
+      const cr = document.getElementById('pole-card-right'); if (cr) cr.classList.toggle('pole-active-right', v >= 58);
+
+      const tag = document.getElementById('q-saved-tag');
+      if (tag) {
+        tag.className = 'text-xs sage-label';
+        tag.textContent = `✓ 已记录 (${leftPct}% : ${v}%)`;
+      }
+
+      const btn = document.getElementById('confirm-next-btn');
+      if (btn && !isLast) {
+        btn.textContent = `确认 (${leftPct}% : ${v}%) · 下一题 →`;
+      }
+    }
+
+    function onSliderChange(rawVal) {
+      onSliderInput(rawVal);
+      persistSession();
+      const total = getQuestions(state.mode).length;
+      if (state.autoNext && state.currentQ < total - 1) {
+        clearTimeout(state._autoTimer);
+        state._autoTimer = setTimeout(() => {
+          if (state.view === 'quiz' && state.currentQ < total - 1) {
+            state.currentQ++;
+            syncTempValForQuestion(state.currentQ);
+            persistSession();
+            render(true);
+          }
+        }, 240);
+      }
+    }
+
+    function snapSlider(targetVal) {
+      const rangeEl = document.getElementById('stepless-range');
+      if (rangeEl) rangeEl.value = targetVal;
+      onSliderChange(targetVal);
+    }
+
+    function toggleAutoNext(checked) {
+      state.autoNext = Boolean(checked);
+      persistSession();
+    }
+
+    function confirmCurrentAndNext() {
+      const total = getQuestions(state.mode).length;
+      const v = state.answers[state.currentQ] !== null ? state.answers[state.currentQ] : clamp(Math.round(state.tempVal ?? 50), 0, 100);
+      state.answers[state.currentQ] = v;
+      if (state.currentQ < total - 1) {
+        state.currentQ++;
+        syncTempValForQuestion(state.currentQ);
+      }
+      persistSession();
+      render(true);
+    }
+
+    function confirmLastAndFinish() {
+      const v = state.answers[state.currentQ] !== null ? state.answers[state.currentQ] : clamp(Math.round(state.tempVal ?? 50), 0, 100);
+      state.answers[state.currentQ] = v;
+      persistSession();
+      finishQuiz();
+    }
+
+    function selectMode(m) { state.mode = m; persistSession(); render(true); }
 
     function startQuizAsA() {
       const el = document.getElementById('input-name-a');
       state.userName = (el ? el.value.trim() : '') || '我';
+      state.isDemo = false;
       state.role = 'A'; state.partnerProfile = null;
+      // Check if an unfinished draft exists for A:mode; only start fresh if none or user explicitly started fresh
       state.answers = new Array(state.mode === '72' ? 72 : 36).fill(null);
-      state.currentQ = 0; state.view = 'quiz';
-      saveDraft(); render();
+      state.currentQ = 0; state.tempVal = 50; state.view = 'quiz';
+      persistSession(); render();
     }
+
     function startQuizAsB() {
       const el = document.getElementById('input-name-b');
       state.userName = (el ? el.value.trim() : '') || 'TA';
+      state.isDemo = false;
       state.role = 'B'; state.mode = state.partnerProfile.mode;
       state.answers = new Array(state.mode === '72' ? 72 : 36).fill(null);
-      state.currentQ = 0; state.view = 'quiz';
-      saveDraft(); render();
+      state.currentQ = 0; state.tempVal = 50; state.view = 'quiz';
+      persistSession(); render();
     }
-    function resumeDraft() {
-      const d = state.savedDraft;
+
+    function restartQuizAsB() {
+      if (!confirm('确定清空当前已答进度，从第 1 题重新开始吗？')) return;
+      const ctxKey = getContextKey('B', state.partnerProfile.mode, state.partnerProfile);
+      removeContextDraft(ctxKey);
+      startQuizAsB();
+    }
+
+    function resumeContextDraft(ctxKey) {
+      const drafts = readJsonStorage(CTX_DRAFTS_KEY, {});
+      const d = drafts[ctxKey];
       if (!d) return;
+      state.isDemo = false;
       state.mode = d.mode || '36';
       state.role = d.role || 'A';
       state.userName = d.userName || '我';
       state.answers = d.answers;
       state.currentQ = clamp(d.currentQ || 0, 0, d.answers.length - 1);
+      state.tempVal = d.tempVal ?? (state.answers[state.currentQ] ?? 50);
+      state.autoNext = Boolean(d.autoNext);
       if (d.partnerCode) {
         const res = decodeProfile(d.partnerCode);
         if (res.profile) state.partnerProfile = res.profile;
+      } else {
+        state.partnerProfile = null;
       }
       state.view = 'quiz';
+      persistSession();
       render();
     }
-    function discardDraft() { clearDraft(); render(true); showToast('已清空本地进度'); }
+
+    function discardContextDraft(ctxKey) {
+      removeContextDraft(ctxKey);
+      render(true);
+      showToast('已删除该条未完成草稿');
+    }
+
+    function copyResumeLink() {
+      const token = encodeDraftCheckpoint({
+        mode: state.mode, role: state.role, autoNext: state.autoNext,
+        currentQ: state.currentQ, tempVal: state.tempVal, userName: state.userName,
+        partnerCode: state.partnerProfile ? state.partnerProfile.code : null, answers: state.answers
+      });
+      const loc = window.location;
+      const link = (loc.protocol === 'http:' || loc.protocol === 'https:')
+        ? `${loc.origin}${loc.pathname}${loc.search}#draft=${token}`
+        : `#draft=${token}`;
+      copyText(link, '已复制跨设备续答链接！换浏览器或换电脑打开即可接着答');
+    }
 
     function parseAndAcceptInvite() {
       const el = document.getElementById('input-invite-code'), raw = el ? el.value.trim() : '';
       state.inviteInput = raw;
       const res = decodeProfile(raw);
-      if (res.error === 'legacy_v1') { state.inviteError = '检测到旧版 24 题口令（SYNC1），请使用 36 题（SYNC2）或 72 题（SYNC3）新版作答。'; render(true); return; }
-      if (!res.profile) { state.inviteError = '未能识别有效的测试口令，请确认完整复制了 SYNC2-... 或 SYNC3-... 开头的内容。'; render(true); return; }
-      state.inviteError = ''; state.partnerProfile = res.profile; state.mode = res.profile.mode; state.role = 'B';
+      if (res.error === 'legacy_v1') { state.inviteError = '检测到早期 24 题口令（SYNC1），请使用 36 题或 72 题新版作答。'; render(true); return; }
+      if (!res.profile) { state.inviteError = '未能识别有效的测试口令，请确认完整复制了 SYNC4-/SYNC5-（或 SYNC2-/SYNC3-）开头的内容。'; render(true); return; }
+      state.inviteError = ''; state.isDemo = false; state.partnerProfile = res.profile; state.mode = res.profile.mode; state.role = 'B';
+      persistSession();
       showToast(`已识别 ${res.profile.name} 的 ${res.profile.mode} 题答卷！`); render();
     }
-    function resetToInitiator() { state.partnerProfile = null; state.role = 'A'; state.view = 'home'; render(); }
-    function goHome() { state.savedDraft = loadDraft(); state.view = 'home'; state.inviteError = ''; state.returnCodeError = ''; render(); }
-    function confirmBackHome() { saveDraft(); goHome(); }
 
-    function selectAnswer(v) {
-      const total = getQuestions(state.mode).length;
-      state.answers[state.currentQ] = v;
-      saveDraft();
-      if (state.currentQ < total - 1) {
-        render(true);
-        setTimeout(() => { if (state.view === 'quiz' && state.currentQ < total - 1) { state.currentQ++; saveDraft(); render(true); } }, 140);
-      } else render(true);
+    function resetToInitiator() {
+      state.partnerProfile = null; state.role = 'A'; state.view = 'home'; state.isDemo = false;
+      persistSession(); render();
     }
-    function prevQuestion() { if (state.currentQ > 0) { state.currentQ--; render(true); } }
-    function nextQuestion() { const total = getQuestions(state.mode).length; if (state.currentQ < total - 1 && state.answers[state.currentQ] !== null) { state.currentQ++; render(true); } }
-    function jumpQuestion(i) { state.currentQ = i; render(true); }
+    function goHome() {
+      state.view = 'home'; state.isDemo = false; state.inviteError = ''; state.returnCodeError = '';
+      persistSession(); render();
+    }
+    function confirmBackHome() { persistSession(); goHome(); }
+
+    function prevQuestion() {
+      if (state.currentQ > 0) {
+        state.currentQ--;
+        syncTempValForQuestion(state.currentQ);
+        persistSession();
+        render(true);
+      }
+    }
+    function nextQuestion() {
+      const total = getQuestions(state.mode).length;
+      if (state.currentQ < total - 1) {
+        if (state.answers[state.currentQ] === null) {
+          state.answers[state.currentQ] = clamp(Math.round(state.tempVal ?? 50), 0, 100);
+        }
+        state.currentQ++;
+        syncTempValForQuestion(state.currentQ);
+        persistSession();
+        render(true);
+      }
+    }
+    function jumpQuestion(i) {
+      state.currentQ = i;
+      syncTempValForQuestion(i);
+      persistSession();
+      render(true);
+    }
 
     function finishQuiz() {
       const missing = state.answers.findIndex(v => v === null);
-      if (missing !== -1) { state.currentQ = missing; showToast(`还有第 ${missing + 1} 题未作答`); render(true); return; }
+      if (missing !== -1) {
+        state.currentQ = missing;
+        syncTempValForQuestion(missing);
+        showToast(`还有第 ${missing + 1} 题未确认，请确认后再提交`);
+        render(true);
+        return;
+      }
       const code = encodeProfile(state.userName, state.answers, state.mode);
       const myProf = { name: state.userName, answers: [...state.answers], mode: state.mode, code };
       state.myProfile = myProf;
-      clearDraft();
+      state.isDemo = false;
+
+      // Clean up the in-progress draft for THIS context, while saving the completed result to Vault!
+      removeContextDraft(getContextKey(state.role, state.mode, state.partnerProfile));
+
       if (state.partnerProfile) {
         state.reportData = computeCompatibility(state.partnerProfile, myProf);
         state.view = 'report';
+        saveToVault({
+          id: `rep:${state.partnerProfile.code}:${myProf.code}`,
+          type: 'report',
+          mode: state.mode,
+          title: `${state.partnerProfile.name} × ${myProf.name}`,
+          overall: state.reportData.overall,
+          codeA: state.partnerProfile.code,
+          codeB: myProf.code,
+          role: 'B'
+        });
       } else {
         state.view = 'share';
+        saveToVault({
+          id: `prof:${myProf.code}`,
+          type: 'profile',
+          mode: state.mode,
+          title: `${myProf.name} 的个人答卷`,
+          myCode: myProf.code
+        });
       }
+      persistSession();
       render();
+    }
+
+    function openVaultItem(id) {
+      const item = listVault().find(x => x.id === id);
+      if (!item) return;
+      state.isDemo = false;
+      if (item.type === 'profile') {
+        const res = decodeProfile(item.myCode);
+        if (!res.profile) return;
+        state.myProfile = res.profile;
+        state.mode = res.profile.mode;
+        state.userName = res.profile.name;
+        state.role = 'A';
+        state.view = 'share';
+        persistSession();
+        render();
+      } else if (item.type === 'report') {
+        const resA = decodeProfile(item.codeA), resB = decodeProfile(item.codeB);
+        if (!resA.profile || !resB.profile) return;
+        state.mode = resA.profile.mode;
+        state.role = item.role || 'A';
+        state.myProfile = state.role === 'B' ? resB.profile : resA.profile;
+        state.partnerProfile = state.role === 'B' ? resA.profile : resB.profile;
+        state.reportData = computeCompatibility(resA.profile, resB.profile);
+        state.view = 'report';
+        persistSession();
+        render();
+      }
     }
 
     function copyInviteMessage() {
       const code = state.myProfile.code, url = buildShareUrl(code), m = state.myProfile.mode;
       const msg = url
-        ? `刚测了一个挺有意思的「SyncMap 同频与回响 · 相处波长测试」（${m}题版），有点好奇我们的频率有多合拍～\n点开链接做完你的部分，就能直接解锁我们的双人同频图谱：\n${url}\n\n（如果打不开链接，也可以复制口令：${code}）`
-        : `刚测了一个挺有意思的「SyncMap 同频与回响 · 相处波长测试」（${m}题版），有点好奇我们的频率有多合拍～\n打开页面选择「我有 TA 发来的测试口令」，粘贴下方口令完成你的 ${m} 题就能解锁双人图谱：\n\n${code}`;
+        ? `刚测了一个挺有意思的「SyncMap 同频与回响 · 相处波长测试」（${m}题无极光谱版），有点好奇我们的频率有多合拍～\n点开链接做完你的部分，就能直接解锁我们的双人同频图谱：\n${url}\n\n（如果打不开链接，也可以复制口令：${code}）`
+        : `刚测了一个挺有意思的「SyncMap 同频与回响 · 相处波长测试」（${m}题无极光谱版），有点好奇我们的频率有多合拍～\n打开页面选择「我有 TA 发来的测试口令」，粘贴下方口令完成你的 ${m} 题就能解锁双人图谱：\n\n${code}`;
       copyText(msg, '已复制微信邀请文案！');
     }
     function copyRawCode() { copyText(state.myProfile.code, '专属口令已复制'); }
@@ -1815,27 +2262,44 @@
     }
     function startPassAndPlayB() {
       state.partnerProfile = state.myProfile; state.userName = ''; state.role = 'B'; state.mode = state.myProfile.mode;
-      state.answers = new Array(state.mode === '72' ? 72 : 36).fill(null); state.currentQ = 0; state.view = 'home'; render();
+      state.answers = new Array(state.mode === '72' ? 72 : 36).fill(null); state.currentQ = 0; state.tempVal = 50; state.view = 'home';
+      persistSession(); render();
     }
     function unlockWithReturnCode() {
       const el = document.getElementById('input-return-code'), raw = el ? el.value.trim() : '';
       state.returnCodeInput = raw;
       const res = decodeProfile(raw);
       if (!res.profile) {
-        state.returnCodeError = '未能识别对方的回传口令，请确认完整复制了 SYNC2-... 或 SYNC3-... 开头的内容。';
+        state.returnCodeError = '未能识别对方的回传口令，请确认完整复制了 SYNC4-/SYNC5-（或 SYNC2-/SYNC3-）开头的内容。';
         render(true); return;
       }
       if (res.profile.mode !== state.myProfile.mode) {
         state.returnCodeError = `版本不一致：你做的是 ${state.myProfile.mode} 题版，对方发回的是 ${res.profile.mode} 题版，请确保双方使用同一版本。`;
         render(true); return;
       }
-      state.returnCodeError = ''; state.reportData = computeCompatibility(state.myProfile, res.profile);
-      state.role = 'A'; state.view = 'report'; render();
+      state.returnCodeError = '';
+      state.isDemo = false;
+      state.reportData = computeCompatibility(state.myProfile, res.profile);
+      state.role = 'A';
+      state.view = 'report';
+      saveToVault({
+        id: `rep:${state.myProfile.code}:${res.profile.code}`,
+        type: 'report',
+        mode: state.mode,
+        title: `${state.myProfile.name} × ${res.profile.name}`,
+        overall: state.reportData.overall,
+        codeA: state.myProfile.code,
+        codeB: res.profile.code,
+        role: 'A'
+      });
+      persistSession();
+      render();
     }
+
     function selectAiPreset(id) { state.aiPreset = id; render(true); }
     function toggleAiPreview() { state.showAiPreview = !state.showAiPreview; render(true); }
     function toggleAllMatrix() { state.showAllMatrix = !state.showAllMatrix; render(true); }
-    function copyAiPackage() { copyText(buildAIPrompt(state.reportData, state.aiPreset), `已复制完整 AI 提示词与 ${state.reportData.totalQuestions} 题数据！`); }
+    function copyAiPackage() { copyText(buildAIPrompt(state.reportData, state.aiPreset), `已复制完整 AI 提示词与 ${state.reportData.totalQuestions} 题无极数据！`); }
     function downloadAiMarkdown() {
       const r = state.reportData;
       downloadFile(`SyncMap_${r.mode}题双人深度分析_${r.A.name}_${r.B.name}.md`, buildAIPrompt(r, state.aiPreset === 'json' ? 'counselor' : state.aiPreset), 'text/markdown;charset=utf-8');
@@ -1850,34 +2314,158 @@
     function openDemoReport(mode) {
       const m = mode === '72' ? '72' : '36';
       const qs = getQuestions(m);
-      const seedA = { mbti: [3,3,3,3, 4,3,3,4, 3,4,3,3, 1,1,1,2], big5: [2,2,1,1,1,1,1,1], attachment: [3,3,3,2,1,1,1,1], conflict: [1,0,1,0,1,1,1,0], love: [0,1,1,1,1,1,2,1], family: [2,1,2,1,1,1,1,1], values: [3,2,1,0,1,1,1,1], commitment: [1,1,1,0,1,2,1,2] };
-      const seedB = { mbti: [1,2,1,1, 3,4,3,3, 1,2,1,2, 3,2,3,3], big5: [1,2,2,2,2,2,0,1], attachment: [1,1,1,1,3,2,3,2], conflict: [2,3,2,1,2,3,2,2], love: [3,2,2,3,3,3,2,3], family: [3,2,3,1,1,2,1,1], values: [1,3,3,1,3,3,3,2], commitment: [1,2,2,1,0,1,1,1] };
+      const seedA = { mbti: [76,72,78,70, 88,74,80,86, 72,84,76,78, 22,28,18,36], big5: [42,46,24,28,18,22,26,20], attachment: [74,78,70,58,22,26,28,24], conflict: [20,8,24,12,18,22,24,14], love: [12,24,20,22,26,22,42,24], family: [46,22,48,20,24,18,22,26], values: [78,52,24,12,26,20,24,22], commitment: [22,26,18,12,24,42,26,44] };
+      const seedB = { mbti: [24,42,28,22, 74,88,76,72, 22,44,26,38, 76,56,72,74], big5: [22,44,48,46,42,48,12,24], attachment: [22,26,24,20,76,56,72,58], conflict: [46,78,48,28,44,72,46,48], love: [78,54,52,74,72,76,54,72], family: [74,52,76,26,28,44,26,24], values: [24,76,74,28,72,78,74,54], commitment: [26,54,56,28,14,26,28,24] };
       const countersA = {}, countersB = {};
       const ansA = qs.map(q => { countersA[q.dim] = (countersA[q.dim] || 0); return seedA[q.dim][countersA[q.dim]++ % seedA[q.dim].length]; });
       const ansB = qs.map(q => { countersB[q.dim] = (countersB[q.dim] || 0); return seedB[q.dim][countersB[q.dim]++ % seedB[q.dim].length]; });
       const demoA = { name: '林溪', mode: m, answers: ansA, code: encodeProfile('林溪', ansA, m) };
       const demoB = { name: '阿哲', mode: m, answers: ansB, code: encodeProfile('阿哲', ansB, m) };
-      state.role = 'A'; state.mode = m; state.reportData = computeCompatibility(demoA, demoB); state.view = 'report';
-      render(); showToast(`正在浏览 ${m} 题示例报告（林溪 × 阿哲）`);
+      state.isDemo = true; state.role = 'A'; state.mode = m; state.reportData = computeCompatibility(demoA, demoB); state.view = 'report';
+      render(); showToast(`正在浏览 ${m} 题无极光谱示例图谱（林溪 × 阿哲）`);
     }
 
+    // Keyboard Shortcuts for Stepless Slider
     document.addEventListener('keydown', (e) => {
       if (state.view !== 'quiz') return;
-      if (['1', '2', '3', '4', '5'].includes(e.key)) selectAnswer(parseInt(e.key, 10) - 1);
-      else if (e.key === 'ArrowLeft') prevQuestion();
-      else if (e.key === 'ArrowRight') nextQuestion();
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' && e.target.type !== 'range') return;
+      if (tag === 'TEXTAREA') return;
+
+      const cur = state.answers[state.currentQ] !== null ? state.answers[state.currentQ] : (state.tempVal ?? 50);
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const step = e.shiftKey ? 1 : 5;
+        snapSlider(clamp(cur - step, 0, 100));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        const step = e.shiftKey ? 1 : 5;
+        snapSlider(clamp(cur + step, 0, 100));
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const isLast = state.currentQ === getQuestions(state.mode).length - 1;
+        if (isLast) confirmLastAndFinish(); else confirmCurrentAndNext();
+      } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
+        e.preventDefault();
+        snapSlider((parseInt(e.key, 10) - 1) * 25);
+      }
     });
 
+    window.addEventListener('pagehide', persistSession);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') persistSession();
+    });
+
+    // =========================================================================
+    // 9. BOOT & AUTOMATIC MULTI-LAYER RECOVERY
+    // =========================================================================
     (function boot() {
-      state.savedDraft = loadDraft();
       try {
-        const params = new URLSearchParams(window.location.search);
-        const inv = params.get('invite') || (window.location.hash.includes('invite=') ? decodeURIComponent(window.location.hash.split('invite=')[1]) : null);
+        const hash = window.location.hash || '';
+        const params = new URLSearchParams(window.location.search || '');
+
+        // Priority 1: URL #draft=SM4-... checkpoint (survives WeChat -> Safari/Chrome & device switch!)
+        if (hash.includes('draft=')) {
+          const restored = decodeDraftCheckpoint(hash);
+          if (restored) {
+            state.mode = restored.mode;
+            state.role = restored.role;
+            state.autoNext = restored.autoNext;
+            state.currentQ = restored.currentQ;
+            state.tempVal = restored.tempVal;
+            state.userName = restored.userName || (restored.role === 'B' ? 'TA' : '我');
+            state.answers = restored.answers;
+            if (restored.partnerCode) {
+              const pRes = decodeProfile(restored.partnerCode);
+              if (pRes.profile) state.partnerProfile = pRes.profile;
+            }
+            state.view = 'quiz';
+            persistSession();
+            render();
+            showToast(`已恢复答题进度（第 ${state.currentQ + 1}/${state.answers.length} 题）`);
+            return;
+          }
+        }
+
+        // Priority 2: URL ?invite=SYNC...
+        const inv = params.get('invite') || (hash.includes('invite=') ? decodeURIComponent(hash.split('invite=')[1]) : null);
         if (inv) {
           const res = decodeProfile(inv);
-          if (res.profile) { state.partnerProfile = res.profile; state.mode = res.profile.mode; state.role = 'B'; }
+          if (res.profile) {
+            state.partnerProfile = res.profile;
+            state.mode = res.profile.mode;
+            state.role = 'B';
+            // Check if User B already has an active unfinished draft for THIS exact invite code!
+            const ctxKey = getContextKey('B', res.profile.mode, res.profile);
+            const drafts = readJsonStorage(CTX_DRAFTS_KEY, {});
+            const existingDraft = drafts[ctxKey];
+            if (existingDraft && Array.isArray(existingDraft.answers) && existingDraft.answers.some(v => v !== null)) {
+              state.userName = existingDraft.userName || 'TA';
+              state.answers = existingDraft.answers;
+              state.currentQ = clamp(existingDraft.currentQ || 0, 0, existingDraft.answers.length - 1);
+              state.tempVal = existingDraft.tempVal ?? (state.answers[state.currentQ] ?? 50);
+              state.autoNext = Boolean(existingDraft.autoNext);
+              state.view = 'quiz';
+              persistSession();
+              render();
+              const done = state.answers.filter(v => v !== null).length;
+              showToast(`已自动续接上次进度（已答 ${done}/${state.answers.length} 题）`);
+              return;
+            }
+            render();
+            return;
+          }
+        }
+
+        // Priority 3: Restore last active session (quiz / share / report) seamlessly!
+        const last = readJsonStorage(SESSION_KEY, null);
+        if (last && last.view) {
+          state.autoNext = Boolean(last.autoNext);
+          if (last.view === 'quiz' && Array.isArray(last.answers)) {
+            state.mode = last.mode || '36';
+            state.role = last.role || 'A';
+            state.userName = last.userName || '我';
+            state.answers = last.answers;
+            state.currentQ = clamp(last.currentQ || 0, 0, last.answers.length - 1);
+            state.tempVal = last.tempVal ?? (state.answers[state.currentQ] ?? 50);
+            if (last.partnerCode) {
+              const pRes = decodeProfile(last.partnerCode);
+              if (pRes.profile) state.partnerProfile = pRes.profile;
+            }
+            state.view = 'quiz';
+            render();
+            const done = state.answers.filter(v => v !== null).length;
+            if (done > 0) showToast(`已自动恢复上次进度（第 ${state.currentQ + 1}/${state.answers.length} 题）`);
+            return;
+          }
+          if (last.view === 'share' && last.myCode) {
+            const mRes = decodeProfile(last.myCode);
+            if (mRes.profile) {
+              state.myProfile = mRes.profile;
+              state.mode = mRes.profile.mode;
+              state.userName = mRes.profile.name;
+              state.role = 'A';
+              state.view = 'share';
+              render();
+              return;
+            }
+          }
+          if (last.view === 'report' && last.reportInitiatorCode && last.reportPartnerCode) {
+            const rA = decodeProfile(last.reportInitiatorCode), rB = decodeProfile(last.reportPartnerCode);
+            if (rA.profile && rB.profile) {
+              state.mode = rA.profile.mode;
+              state.role = last.role || 'A';
+              state.myProfile = state.role === 'B' ? rB.profile : rA.profile;
+              state.partnerProfile = state.role === 'B' ? rA.profile : rB.profile;
+              state.reportData = computeCompatibility(rA.profile, rB.profile);
+              state.view = 'report';
+              render();
+              return;
+            }
+          }
         }
       } catch (_) {}
+
       render();
     })();
   </script>
