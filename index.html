@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SyncMap Pro · 双人关系契合度深度测评（36题 / 72题双版本）</title>
-  <meta name="description" content="融合 MBTI、大五人格、成人依恋四象限、Gottman 末日四骑士与修复、爱的语言、原生家庭边界、核心价值观与长期承诺 8 大心理学维度，提供 36 题标准深度版与 72 题专业全景版，支持先测发链接/口令给对方解锁双人报告，并一键导出给 AI 做深度伴侣分析。" />
+  <title>SyncMap · 同频与回响｜双人相处波长与默契图谱</title>
+  <meta name="description" content="融合 MBTI、大五人格与心理学的双人相处波长与默契图谱（36题 / 72题双版本），探索彼此在认知节律、情绪回响与生活视角上的同频程度。" />
   <style>
     :root {
       --bg: #FAF7F2;
@@ -1139,16 +1139,16 @@
         <div class="fade-in stack-lg">
           <header class="stack-sm">
             <div class="row-between">
-              <span class="eyebrow">SyncMap Pro · 八维双人关系深度测评</span>
+              <span class="eyebrow">SyncMap · 人际波长与相处节律实验室</span>
               <div class="row-gap">
-                <button type="button" class="btn-link" onclick="openDemoReport('36')">示例报告(36题)</button>
+                <button type="button" class="btn-link" onclick="openDemoReport('36')">示例图谱(36题)</button>
                 <span class="muted">·</span>
-                <button type="button" class="btn-link" onclick="openDemoReport('72')">示例报告(72题全景) →</button>
+                <button type="button" class="btn-link" onclick="openDemoReport('72')">示例图谱(72题全景) →</button>
               </div>
             </div>
-            <h1 class="title-xl">我们真的适合长期在一起吗？</h1>
+            <h1 class="title-xl">同频与回响 · 探索彼此的相处波长</h1>
             <p class="text-sm muted">
-              融合 <strong>8 大亲密关系研究维度</strong>，提供 <strong>36 题标准深度版</strong> 与 <strong>72 题专业全景版</strong>（含 Gottman 末日四骑士风险仪、12 项同居婚姻现实核查）。你先完成生成链接或口令发给 TA，对方答完即刻解锁双人报告并可<strong>一键导出给 AI 做深度分析</strong>。
+              融合 <strong>8 大心理学维度</strong>，提供 <strong>36 题标准版</strong> 与 <strong>72 题全景版</strong>。从认知偏好、情绪节律到生活视角，绘制两个人的同频图谱——你先完成后发给对方，答完即刻解锁双人对照报告，并支持<strong>一键导出给 AI 深度解读</strong>。
             </p>
           </header>
 
@@ -1169,15 +1169,15 @@
             <section class="card card-highlight stack-md">
               <div class="stack-xs">
                 <div class="row-between">
-                  <span class="accent-label">收到双人深度测试邀请</span>
-                  <span class="pill-badge tag-accent">${state.partnerProfile.mode === '72' ? '72 题 · 专业全景版' : '36 题 · 标准深度版'}</span>
+                  <span class="accent-label">收到双人同频图谱邀请</span>
+                  <span class="pill-badge tag-accent">${state.partnerProfile.mode === '72' ? '72 题 · 全景版' : '36 题 · 标准版'}</span>
                 </div>
-                <h2 class="title-lg">${escapeHtml(state.partnerProfile.name)} 已完成 ${state.partnerProfile.mode} 题，正在等你解锁报告</h2>
-                <p class="text-xs muted">已自动为你匹配相同的 ${state.partnerProfile.mode} 题版本。所有答案仅在本地计算、不上传服务器；答完即刻查看深度分析并可导出给 AI。</p>
+                <h2 class="title-lg">${escapeHtml(state.partnerProfile.name)} 已完成 ${state.partnerProfile.mode} 题，邀你一起解锁同频图谱</h2>
+                <p class="text-xs muted">已自动为你匹配相同的 ${state.partnerProfile.mode} 题版本。所有答案仅在本地计算、不上传服务器；答完即刻查看双人对照图谱并可导出给 AI 解读。</p>
               </div>
               <div class="row-gap">
                 <input id="input-name-b" class="input" style="flex:1;min-width:180px;" type="text" maxlength="16" placeholder="输入你的昵称（如：林溪）" value="${escapeHtml(state.userName)}" />
-                <button type="button" class="btn btn-primary" onclick="startQuizAsB()">开始我的 ${state.partnerProfile.mode} 题测评</button>
+                <button type="button" class="btn btn-primary" onclick="startQuizAsB()">开始我的 ${state.partnerProfile.mode} 题测试</button>
               </div>
               <div><button type="button" class="btn-ghost" onclick="resetToInitiator()">改为由我发起新测试</button></div>
             </section>
@@ -1185,22 +1185,22 @@
             <div class="grid-2">
               <section class="card stack-md" style="display:flex;flex-direction:column;justify-content:space-between;">
                 <div class="stack-sm">
-                  <div class="accent-label">方式一 · 发起测试</div>
+                  <div class="accent-label">方式一 · 发起探索</div>
                   <h2 class="title-md">选择版本，我先测再发给 TA</h2>
                   <div class="grid-2" style="gap:10px;">
                     <button type="button" class="edition-card ${state.mode === '36' ? 'active' : ''}" onclick="selectMode('36')">
                       <div class="row-between">
-                        <strong class="text-sm">36 题标准深度版</strong>
+                        <strong class="text-sm">36 题标准版</strong>
                         ${state.mode === '36' ? `<span class="accent-label">已选</span>` : ''}
                       </div>
-                      <p class="text-xs muted" style="margin-top:4px;">约 5 分钟 · 8 大维度核心精测，适合初次深聊与快速互测。</p>
+                      <p class="text-xs muted" style="margin-top:4px;">约 5 分钟 · 8 大维度核心波长精测，轻松无压力。</p>
                     </button>
                     <button type="button" class="edition-card ${state.mode === '72' ? 'active' : ''}" onclick="selectMode('72')">
                       <div class="row-between">
-                        <strong class="text-sm">72 题专业全景版</strong>
+                        <strong class="text-sm">72 题全景版</strong>
                         ${state.mode === '72' ? `<span class="accent-label">已选</span>` : ''}
                       </div>
-                      <p class="text-xs muted" style="margin-top:4px;">约 10 分钟 · 解锁四骑士风险仪、同居卫生/作息/财务/婚恋底线与 72 题 AI 导出。</p>
+                      <p class="text-xs muted" style="margin-top:4px;">约 10 分钟 · 解锁四骑士沟通雷达、12 项生活与未来视角对照及全量 AI 导出。</p>
                     </button>
                   </div>
                 </div>
@@ -1333,8 +1333,8 @@
 
           <section class="card stack-md">
             <div class="stack-xs">
-              <div class="accent-label">个人八维关系画像速览</div>
-              <h1 class="title-lg">${escapeHtml(me.name)} 的恋爱底色</h1>
+              <div class="accent-label">个人八维画像速览</div>
+              <h1 class="title-lg">${escapeHtml(me.name)} 的相处波长与人格底色</h1>
             </div>
             <div class="grid-4">
               <div class="sub-box"><div class="text-xs muted">MBTI 倾向</div><div class="title-md" style="margin-top:3px;">${me.mbti}</div></div>
@@ -1802,17 +1802,16 @@
 
     function copyInviteMessage() {
       const code = state.myProfile.code, url = buildShareUrl(code), m = state.myProfile.mode;
-      const title = m === '72' ? 'SyncMap Pro 72题专业全景版' : 'SyncMap Pro 36题标准深度版';
       const msg = url
-        ? `我刚做完「${title}」双人关系契合度测试（8 大心理学维度）！\n点开链接完成你的部分，就能解锁双人报告并导出给 AI 深度分析：\n${url}\n\n（也可复制我的专属口令：${code}）`
-        : `我刚做完「${title}」双人关系契合度测试！\n打开测试页选择「我有 TA 发来的测试口令」，粘贴下方口令并完成你的 ${m} 题，即可解锁双人深度报告：\n\n${code}`;
+        ? `刚测了一个挺有意思的「SyncMap 同频与回响 · 相处波长测试」（${m}题版），有点好奇我们的频率有多合拍～\n点开链接做完你的部分，就能直接解锁我们的双人同频图谱：\n${url}\n\n（如果打不开链接，也可以复制口令：${code}）`
+        : `刚测了一个挺有意思的「SyncMap 同频与回响 · 相处波长测试」（${m}题版），有点好奇我们的频率有多合拍～\n打开页面选择「我有 TA 发来的测试口令」，粘贴下方口令完成你的 ${m} 题就能解锁双人图谱：\n\n${code}`;
       copyText(msg, '已复制微信邀请文案！');
     }
     function copyRawCode() { copyText(state.myProfile.code, '专属口令已复制'); }
     function copyShareUrl() { const u = buildShareUrl(state.myProfile.code); if (u) copyText(u, '直达测试链接已复制'); }
     function copyReturnCodeForA() {
       const B = state.reportData.B;
-      copyText(`我已完成「SyncMap Pro ${B.mode}题双人深度测试」啦！把我的回传口令粘贴到你的页面，就能解锁完整报告和 AI 导出功能：\n${B.code}`, '已复制回传口令！');
+      copyText(`我测完「SyncMap 同频与回响」（${B.mode}题版）啦！把我的回传口令粘贴到你的页面，就能看我们的完整双人图谱：\n${B.code}`, '已复制回传口令！');
     }
     function startPassAndPlayB() {
       state.partnerProfile = state.myProfile; state.userName = ''; state.role = 'B'; state.mode = state.myProfile.mode;
