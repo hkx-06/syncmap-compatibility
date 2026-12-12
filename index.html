@@ -151,123 +151,225 @@
     .progress-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 240ms ease; }
 
     /* =====================================================================
-       STEPLESS BI-DIRECTIONAL SPECTRUM SLIDER (0..100%)
+       TACTILE STEPLESS SPECTRUM FADER (0..100% Sub-pixel Pointer Capture)
        ===================================================================== */
+    .pole-interactive {
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 120ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+    }
+    .pole-interactive:hover { border-color: var(--border-strong); }
+    .pole-interactive:active { transform: scale(0.985); }
+
     .spectrum-box {
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 16px 16px 14px;
+      border-radius: var(--radius-lg);
+      padding: 16px 18px 14px;
     }
     .spectrum-readout {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 6px;
       font-size: 13px;
     }
     .spectrum-pill {
-      padding: 3px 10px;
+      padding: 4px 12px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 700;
       background: var(--surface);
       border: 1px solid var(--border-strong);
       text-align: center;
+      transition: border-color 140ms ease, color 140ms ease;
     }
-    .spectrum-track-wrap {
+    .spectrum-stage {
       position: relative;
-      height: 34px;
+      height: 62px;
+      padding: 14px 15px 4px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .spectrum-inner {
+      position: relative;
+      width: 100%;
+      height: 36px;
       display: flex;
       align-items: center;
     }
     .spectrum-rail {
       position: absolute;
       left: 0; right: 0;
-      height: 10px;
+      height: 12px;
       border-radius: 999px;
       background: var(--surface-soft);
       border: 1px solid var(--border-strong);
       overflow: hidden;
       pointer-events: none;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
     }
-    .spectrum-center-tick {
+    .spectrum-ticks {
       position: absolute;
-      top: 5px; bottom: 5px; left: 50%;
-      width: 2px;
-      transform: translateX(-50%);
-      background: var(--border-strong);
+      left: 0; right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2px;
       pointer-events: none;
       z-index: 1;
+    }
+    .spectrum-tick {
+      width: 1.5px;
+      height: 4px;
+      border-radius: 1px;
+      background: var(--border-strong);
+      opacity: 0.7;
+    }
+    .spectrum-tick.major { height: 7px; opacity: 0.95; }
+    .spectrum-center-notch {
+      position: absolute;
+      top: 3px; bottom: 3px; left: 50%;
+      width: 2.5px;
+      border-radius: 2px;
+      transform: translateX(-50%);
+      background: var(--ink-subtle);
+      opacity: 0.65;
+      pointer-events: none;
+      z-index: 2;
+      transition: transform 140ms ease, background-color 140ms ease, opacity 140ms ease;
+    }
+    .spectrum-stage.at-center .spectrum-center-notch {
+      background: var(--ink);
+      opacity: 1;
+      transform: translateX(-50%) scaleY(1.18);
     }
     .spectrum-fill {
       position: absolute;
       top: 0; bottom: 0;
-      transition: background-color 120ms ease;
+      border-radius: 999px;
+      transition: left 180ms cubic-bezier(0.22, 1, 0.36, 1), width 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
+      will-change: left, width;
     }
-    .stepless-input {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 34px;
-      background: transparent;
-      margin: 0;
-      position: relative;
-      z-index: 2;
-      cursor: pointer;
-      touch-action: pan-y;
-    }
-    .stepless-input:focus { outline: none; }
-    .stepless-input::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 26px;
-      height: 26px;
+    .spectrum-thumb {
+      position: absolute;
+      top: 50%;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       background: var(--surface);
       border: 3.5px solid var(--accent);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-      cursor: grab;
-      transition: transform 100ms ease, border-color 120ms ease;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18), 0 0 0 0 rgba(198, 93, 71, 0);
+      transform: translate(-50%, -50%);
+      z-index: 4;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: left 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease, box-shadow 140ms ease;
+      will-change: left, transform;
     }
-    .stepless-input::-webkit-slider-thumb:active {
-      transform: scale(1.12);
-      cursor: grabbing;
-    }
-    .stepless-input::-moz-range-thumb {
-      width: 26px;
-      height: 26px;
+    .spectrum-thumb::after {
+      content: "";
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: var(--surface);
-      border: 3.5px solid var(--accent);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-      cursor: grab;
+      background: var(--accent);
+      transition: background-color 140ms ease, transform 140ms ease;
     }
-    .stepless-right::-webkit-slider-thumb { border-color: var(--sage); }
-    .stepless-right::-moz-range-thumb { border-color: var(--sage); }
-    .stepless-mid::-webkit-slider-thumb { border-color: var(--ink-muted); }
-    .stepless-mid::-moz-range-thumb { border-color: var(--ink-muted); }
+    .spectrum-thumb.thumb-right { border-color: var(--sage); }
+    .spectrum-thumb.thumb-right::after { background: var(--sage); }
+    .spectrum-thumb.thumb-mid { border-color: var(--ink-muted); }
+    .spectrum-thumb.thumb-mid::after { background: var(--ink-muted); }
+
+    .spectrum-stage:hover .spectrum-thumb,
+    .spectrum-stage.is-active .spectrum-thumb {
+      transform: translate(-50%, -50%) scale(1.14);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22), 0 0 0 8px var(--accent-soft);
+    }
+    .spectrum-stage:hover .spectrum-thumb.thumb-right,
+    .spectrum-stage.is-active .spectrum-thumb.thumb-right {
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22), 0 0 0 8px var(--sage-soft);
+    }
+    .spectrum-stage:hover .spectrum-thumb.thumb-mid,
+    .spectrum-stage.is-active .spectrum-thumb.thumb-mid {
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22), 0 0 0 8px var(--surface-soft);
+    }
+
+    /* Zero-latency 1:1 finger tracking during active drag */
+    .spectrum-stage.is-dragging { cursor: grabbing; }
+    .spectrum-stage.is-dragging .spectrum-thumb,
+    .spectrum-stage.is-dragging .spectrum-fill {
+      transition: none !important;
+    }
+
+    .thumb-bubble {
+      position: absolute;
+      bottom: 34px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.92);
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--ink);
+      color: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+      transition: opacity 130ms ease, transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .spectrum-stage:hover .thumb-bubble,
+    .spectrum-stage.is-active .thumb-bubble {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .sr-range {
+      position: absolute;
+      width: 1px; height: 1px;
+      opacity: 0; pointer-events: none;
+    }
 
     .anchor-row {
       display: flex;
       justify-content: space-between;
-      margin-top: 6px;
+      align-items: center;
+      margin-top: 2px;
     }
     .anchor-chip {
       background: transparent;
-      border: none;
-      padding: 3px 6px;
-      border-radius: 6px;
+      border: 1px solid transparent;
+      padding: 4px 8px;
+      border-radius: 999px;
       font-family: inherit;
       font-size: 12px;
+      font-weight: 500;
       color: var(--ink-muted);
       cursor: pointer;
-      transition: color 120ms ease, background-color 120ms ease;
+      transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
     }
     .anchor-chip:hover {
       color: var(--ink);
       background: var(--surface-soft);
+    }
+    .anchor-chip.chip-active {
+      color: var(--ink);
+      font-weight: 700;
+      background: var(--surface);
+      border-color: var(--border-strong);
     }
 
     .toggle-label {
@@ -1429,10 +1531,16 @@
       `;
     }
 
-    function getSliderFillStyle(v) {
-      if (v < 50) return `left:${v}%;width:${50 - v}%;background:var(--accent);`;
-      if (v > 50) return `left:50%;width:${v - 50}%;background:var(--sage);`;
-      return `left:49%;width:2%;background:var(--ink-muted);`;
+    function getSliderFillStyle(floatV) {
+      if (floatV < 50) return `left:${floatV.toFixed(2)}%;width:${(50 - floatV).toFixed(2)}%;background:var(--accent);`;
+      if (floatV > 50) return `left:50%;width:${(floatV - 50).toFixed(2)}%;background:var(--sage);`;
+      return `left:49.2%;width:1.6%;background:var(--ink-muted);`;
+    }
+
+    function thumbBubbleText(v) {
+      if (v < 50) return `左 ${100 - v}%`;
+      if (v > 50) return `右 ${v}%`;
+      return `50 : 50`;
     }
 
     function renderQuiz() {
@@ -1445,7 +1553,7 @@
       const v = savedVal !== null ? savedVal : clamp(Math.round(state.tempVal ?? 50), 0, 100);
       const leftPct = 100 - v;
       const isLast = idx === qs.length - 1;
-      const thumbCls = v < 45 ? '' : v > 55 ? 'stepless-right' : 'stepless-mid';
+      const thumbCls = v < 47 ? '' : v > 53 ? 'thumb-right' : 'thumb-mid';
       const badgeTxt = sliderSemanticBadge(q, v);
 
       return `
@@ -1473,21 +1581,21 @@
               <div class="row-between">
                 <span class="text-xs muted">${dim.theory} · ${q.topic}${q.tier === 'pro' ? ' · 72题全景进阶' : ''}</span>
                 <span id="q-saved-tag" class="text-xs ${savedVal !== null ? 'sage-label' : 'muted'}">
-                  ${savedVal !== null ? `✓ 已记录 (${100 - savedVal}% : ${savedVal}%)` : '拖动滑块或直接确认居中'}
+                  ${savedVal !== null ? `✓ 已记录 (${100 - savedVal}% : ${savedVal}%)` : '轻触/拖动滑块，或点卡片微调'}
                 </span>
               </div>
               <h2 class="title-lg">${q.q}</h2>
             </div>
 
             <div class="grid-2">
-              <div id="pole-card-left" class="sub-box stack-xs ${v <= 42 ? 'pole-active-left' : ''}">
+              <div id="pole-card-left" onclick="nudgePole('left')" title="点击向左侧倾向微调" class="sub-box pole-interactive stack-xs ${v <= 42 ? 'pole-active-left' : ''}">
                 <div class="row-between">
                   <span class="accent-label">← ${q.leftTag}</span>
                   <span id="pole-pct-left" class="mono accent-label">${leftPct}%</span>
                 </div>
                 <p class="text-sm">${q.left}</p>
               </div>
-              <div id="pole-card-right" class="sub-box stack-xs ${v >= 58 ? 'pole-active-right' : ''}">
+              <div id="pole-card-right" onclick="nudgePole('right')" title="点击向右侧倾向微调" class="sub-box pole-interactive stack-xs ${v >= 58 ? 'pole-active-right' : ''}">
                 <div class="row-between">
                   <span class="sage-label">${q.rightTag} →</span>
                   <span id="pole-pct-right" class="mono sage-label">${v}%</span>
@@ -1496,7 +1604,7 @@
               </div>
             </div>
 
-            <!-- Stepless 0..100% Spectrum Control -->
+            <!-- Tactile Stepless 0..100% Spectrum Fader -->
             <div class="spectrum-box">
               <div class="spectrum-readout">
                 <span id="readout-left" class="mono accent-label">左 ${leftPct}%</span>
@@ -1504,31 +1612,52 @@
                 <span id="readout-right" class="mono sage-label">${v}% 右</span>
               </div>
 
-              <div class="spectrum-track-wrap">
-                <div class="spectrum-rail">
-                  <div id="spectrum-fill-bar" class="spectrum-fill" style="${getSliderFillStyle(v)}"></div>
+              <div id="spectrum-stage" class="spectrum-stage ${v === 50 ? 'at-center' : ''}" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}" aria-label="左右倾向无极调节滑块">
+                <div id="spectrum-inner" class="spectrum-inner">
+                  <div class="spectrum-rail">
+                    <div id="spectrum-fill-bar" class="spectrum-fill" style="${getSliderFillStyle(v)}"></div>
+                  </div>
+                  <div class="spectrum-ticks">
+                    <span class="spectrum-tick major"></span>
+                    <span class="spectrum-tick"></span>
+                    <span class="spectrum-tick major"></span>
+                    <span class="spectrum-tick"></span>
+                    <span class="spectrum-tick"></span>
+                    <span class="spectrum-tick"></span>
+                    <span class="spectrum-tick major"></span>
+                    <span class="spectrum-tick"></span>
+                    <span class="spectrum-tick major"></span>
+                  </div>
+                  <div class="spectrum-center-notch"></div>
+                  <div id="spectrum-thumb" class="spectrum-thumb ${thumbCls}" style="left:${v}%;">
+                    <span id="thumb-bubble" class="thumb-bubble">${thumbBubbleText(v)}</span>
+                  </div>
+                  <input
+                    id="stepless-range"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="${v}"
+                    class="sr-range"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    oninput="onSliderInput(this.value)"
+                    onchange="onSliderChange(this.value)"
+                  />
                 </div>
-                <div class="spectrum-center-tick"></div>
-                <input
-                  id="stepless-range"
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="1"
-                  value="${v}"
-                  class="stepless-input ${thumbCls}"
-                  aria-label="在左侧倾向与右侧倾向之间无极调节"
-                  oninput="onSliderInput(this.value)"
-                  onchange="onSliderChange(this.value)"
-                />
               </div>
 
               <div class="anchor-row">
-                <button type="button" class="anchor-chip" onclick="snapSlider(0)">100% 左</button>
-                <button type="button" class="anchor-chip" onclick="snapSlider(25)">75% 左</button>
-                <button type="button" class="anchor-chip" onclick="snapSlider(50)">50% 居中</button>
-                <button type="button" class="anchor-chip" onclick="snapSlider(75)">75% 右</button>
-                <button type="button" class="anchor-chip" onclick="snapSlider(100)">100% 右</button>
+                ${[
+                  [0, '100% 左'],
+                  [25, '75% 左'],
+                  [50, '50% 居中'],
+                  [75, '75% 右'],
+                  [100, '100% 右']
+                ].map(([av, lbl]) => `
+                  <button type="button" data-anchor="${av}" class="anchor-chip ${Math.abs(v - av) <= 2 ? 'chip-active' : ''}" onclick="snapSlider(${av})">${lbl}</button>
+                `).join('')}
               </div>
             </div>
 
@@ -1537,7 +1666,7 @@
                 <input type="checkbox" ${state.autoNext ? 'checked' : ''} onchange="toggleAutoNext(this.checked)" />
                 <span>松手后自动跳下一题</span>
               </label>
-              <span class="text-xs muted">键盘 ←/→ 微调，Enter 确认下一题</span>
+              <span class="text-xs muted">轨道任意处点按即滑 · 中心带轻微磁吸</span>
             </div>
           </section>
 
@@ -1966,26 +2095,66 @@
       state.tempVal = (saved !== null && saved !== undefined) ? saved : 50;
     }
 
-    // Direct 60fps DOM update during drag without re-mounting <input type="range">
-    function onSliderInput(rawVal) {
-      const v = clamp(Math.round(Number(rawVal)), 0, 100);
+    let _lastHapticTs = 0;
+    function maybeHapticTick(prevV, nextV) {
+      if (prevV === nextV || prevV === null || prevV === undefined) return;
+      const hitCenter = nextV === 50 && prevV !== 50;
+      const hitEdge = (nextV === 0 && prevV !== 0) || (nextV === 100 && prevV !== 100);
+      const hitQuarter = (nextV === 25 && prevV !== 25) || (nextV === 75 && prevV !== 75);
+      if (hitCenter || hitEdge || hitQuarter) {
+        const now = Date.now();
+        if (now - _lastHapticTs > 55) {
+          _lastHapticTs = now;
+          try { if (navigator.vibrate) navigator.vibrate(hitCenter ? 9 : 5); } catch (_) {}
+        }
+      }
+    }
+
+    function mapRawPctWithMagneticDetent(raw) {
+      if (raw <= 0.8) return 0;
+      if (raw >= 99.2) return 100;
+      if (raw < 48.4) return 0.5 + ((raw - 0.8) / (48.4 - 0.8)) * 48.99;
+      if (raw <= 51.6) return 50;
+      return 50.51 + ((raw - 51.6) / (99.2 - 51.6)) * 48.99;
+    }
+
+    // Sub-pixel 60/120fps DOM update without re-mounting the quiz card
+    function applySliderVisuals(floatVal) {
+      const f = clamp(Number(floatVal), 0, 100);
+      const v = clamp(Math.round(f), 0, 100);
+      const prevV = state.answers[state.currentQ] !== null ? state.answers[state.currentQ] : state.tempVal;
+      maybeHapticTick(prevV, v);
+
       const leftPct = 100 - v;
       state.tempVal = v;
-      state.answers[state.currentQ] = v; // Immediately record answer on touch/slide!
+      state.answers[state.currentQ] = v;
 
       const qs = getQuestions(state.mode);
       const q = qs[state.currentQ];
       const isLast = state.currentQ === qs.length - 1;
 
+      const stage = document.getElementById('spectrum-stage');
+      if (stage) {
+        stage.classList.toggle('at-center', v === 50);
+        if (stage.setAttribute) stage.setAttribute('aria-valuenow', String(v));
+      }
+
       const fill = document.getElementById('spectrum-fill-bar');
-      if (fill) fill.setAttribute('style', getSliderFillStyle(v));
+      if (fill) fill.setAttribute('style', getSliderFillStyle(f));
+
+      const thumb = document.getElementById('spectrum-thumb');
+      if (thumb) {
+        thumb.style.left = `${f.toFixed(2)}%`;
+        thumb.classList.remove('thumb-right', 'thumb-mid');
+        if (v > 53) thumb.classList.add('thumb-right');
+        else if (v >= 47) thumb.classList.add('thumb-mid');
+      }
+
+      const bubble = document.getElementById('thumb-bubble');
+      if (bubble) bubble.textContent = thumbBubbleText(v);
 
       const rangeEl = document.getElementById('stepless-range');
-      if (rangeEl) {
-        rangeEl.classList.remove('stepless-right', 'stepless-mid');
-        if (v > 55) rangeEl.classList.add('stepless-right');
-        else if (v >= 45) rangeEl.classList.add('stepless-mid');
-      }
+      if (rangeEl) rangeEl.value = v;
 
       const rl = document.getElementById('readout-left'); if (rl) rl.textContent = `左 ${leftPct}%`;
       const rr = document.getElementById('readout-right'); if (rr) rr.textContent = `${v}% 右`;
@@ -1995,6 +2164,13 @@
       const pr = document.getElementById('pole-pct-right'); if (pr) pr.textContent = `${v}%`;
       const cl = document.getElementById('pole-card-left'); if (cl) cl.classList.toggle('pole-active-left', v <= 42);
       const cr = document.getElementById('pole-card-right'); if (cr) cr.classList.toggle('pole-active-right', v >= 58);
+
+      if (document.querySelectorAll) {
+        document.querySelectorAll('.anchor-chip[data-anchor]').forEach(chip => {
+          const av = Number(chip.getAttribute('data-anchor'));
+          chip.classList.toggle('chip-active', Math.abs(v - av) <= 2);
+        });
+      }
 
       const tag = document.getElementById('q-saved-tag');
       if (tag) {
@@ -2008,8 +2184,12 @@
       }
     }
 
+    function onSliderInput(rawVal) {
+      applySliderVisuals(Number(rawVal));
+    }
+
     function onSliderChange(rawVal) {
-      onSliderInput(rawVal);
+      applySliderVisuals(Number(rawVal));
       persistSession();
       const total = getQuestions(state.mode).length;
       if (state.autoNext && state.currentQ < total - 1) {
@@ -2021,14 +2201,25 @@
             persistSession();
             render(true);
           }
-        }, 240);
+        }, 260);
       }
     }
 
     function snapSlider(targetVal) {
-      const rangeEl = document.getElementById('stepless-range');
-      if (rangeEl) rangeEl.value = targetVal;
-      onSliderChange(targetVal);
+      const stage = document.getElementById('spectrum-stage');
+      if (stage) stage.classList.remove('is-dragging');
+      onSliderChange(clamp(Math.round(targetVal), 0, 100));
+    }
+
+    function nudgePole(side) {
+      const cur = state.answers[state.currentQ] !== null ? state.answers[state.currentQ] : (state.tempVal ?? 50);
+      let next;
+      if (side === 'left') {
+        next = cur > 50 ? 32 : clamp(cur - 14, 0, 100);
+      } else {
+        next = cur < 50 ? 68 : clamp(cur + 14, 0, 100);
+      }
+      snapSlider(next);
     }
 
     function toggleAutoNext(checked) {
@@ -2324,6 +2515,80 @@
       state.isDemo = true; state.role = 'A'; state.mode = m; state.reportData = computeCompatibility(demoA, demoB); state.view = 'report';
       render(); showToast(`正在浏览 ${m} 题无极光谱示例图谱（林溪 × 阿哲）`);
     }
+
+    // Custom Pointer-Capture Tactile Fader Controller (0ms drag + spring tap + trackpad wheel)
+    (function setupTactileFaderEvents() {
+      let activePointerId = null;
+      let startX = 0;
+      let lastFloat = 50;
+      let wheelSaveTimer = null;
+
+      function calcFloatFromEvent(e) {
+        const inner = document.getElementById('spectrum-inner');
+        if (!inner) return 50;
+        const rect = inner.getBoundingClientRect();
+        if (!rect.width) return 50;
+        const raw = clamp(((e.clientX - rect.left) / rect.width) * 100, 0, 100);
+        return mapRawPctWithMagneticDetent(raw);
+      }
+
+      document.addEventListener('pointerdown', (e) => {
+        if (state.view !== 'quiz') return;
+        const stage = e.target && e.target.closest ? e.target.closest('#spectrum-stage') : null;
+        if (!stage) return;
+        if (e.button !== undefined && e.button !== 0) return;
+
+        e.preventDefault();
+        activePointerId = e.pointerId;
+        startX = e.clientX;
+        try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+        stage.classList.add('is-active');
+        // Initial tap uses smooth spring transition; drag switches to 0ms on pointermove
+        stage.classList.remove('is-dragging');
+        lastFloat = calcFloatFromEvent(e);
+        applySliderVisuals(lastFloat);
+      });
+
+      document.addEventListener('pointermove', (e) => {
+        if (activePointerId === null || e.pointerId !== activePointerId) return;
+        const stage = document.getElementById('spectrum-stage');
+        if (!stage) return;
+        if (Math.abs(e.clientX - startX) > 2.5) {
+          stage.classList.add('is-dragging');
+        }
+        lastFloat = calcFloatFromEvent(e);
+        applySliderVisuals(lastFloat);
+      });
+
+      function endPointer(e) {
+        if (activePointerId === null || (e && e.pointerId !== activePointerId)) return;
+        const stage = document.getElementById('spectrum-stage');
+        if (stage) {
+          try { stage.releasePointerCapture(activePointerId); } catch (_) {}
+          stage.classList.remove('is-active', 'is-dragging');
+        }
+        activePointerId = null;
+        onSliderChange(Math.round(lastFloat));
+      }
+
+      document.addEventListener('pointerup', endPointer);
+      document.addEventListener('pointercancel', endPointer);
+
+      document.addEventListener('wheel', (e) => {
+        if (state.view !== 'quiz') return;
+        const stage = e.target && e.target.closest ? e.target.closest('#spectrum-stage') : null;
+        if (!stage) return;
+        e.preventDefault();
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (delta === 0) return;
+        const step = clamp(Math.round(delta / 18) || (delta > 0 ? 1 : -1), -4, 4);
+        const cur = state.answers[state.currentQ] !== null ? state.answers[state.currentQ] : (state.tempVal ?? 50);
+        const next = clamp(cur + step, 0, 100);
+        applySliderVisuals(next);
+        clearTimeout(wheelSaveTimer);
+        wheelSaveTimer = setTimeout(() => persistSession(), 200);
+      }, { passive: false });
+    })();
 
     // Keyboard Shortcuts for Stepless Slider
     document.addEventListener('keydown', (e) => {
