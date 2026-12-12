@@ -855,31 +855,38 @@
       };
     }
 
+    const COMPLEMENT_KEYS = new Set([
+      'love_lang_1', 'love_init_2', 'love_gift_2',
+      'fam_expr_1', 'val_role_1', 'com_amb_2'
+    ]);
+
     function computeCompatibility(profA, profB) {
       const mode = profA.mode || (profA.answers.length === 72 ? '72' : '36');
       const qs = getQuestions(mode);
       const A = analyzePerson(profA), B = analyzePerson(profB);
 
-      // 1. MBTI (C0 continuous piecewise curves)
+      // 1. MBTI (3-tier: S/N alignment + E/I, T/F, J/P complementary sweet-spot curves)
       const dEI = Math.abs(A.mbtiAxes.ei - B.mbtiAxes.ei), dSN = Math.abs(A.mbtiAxes.sn - B.mbtiAxes.sn);
       const dTF = Math.abs(A.mbtiAxes.tf - B.mbtiAxes.tf), dJP = Math.abs(A.mbtiAxes.jp - B.mbtiAxes.jp);
-      const sEI = dEI <= 3 ? 96 - dEI * 3 : dEI <= 5 ? 87 - (dEI - 3) * 6 : 75 - (dEI - 5) * 9;
-      const sSN = 98 - dSN * 7.5;
-      const sTF = dTF <= 3 ? 96 - Math.abs(dTF - 2) * 3 : 93 - (dTF - 3) * 8.5;
-      const sJP = 96 - dJP * 7;
+      const sEI = dEI <= 4 ? 96 - Math.abs(dEI - 1.5) * 3.5 : 87.25 - (dEI - 4) * 8;
+      const sSN = 98 - dSN * 6.5;
+      const sTF = dTF <= 4 ? 96 - Math.abs(dTF - 1.8) * 3 : 89.4 - (dTF - 4) * 8;
+      const sJP = dJP <= 4 ? 96 - Math.abs(dJP - 1.5) * 3.5 : 87.25 - (dJP - 4) * 7.5;
       const mbtiScore = Math.round(clamp(sEI * 0.22 + sSN * 0.30 + sTF * 0.24 + sJP * 0.24, 38, 98));
 
-      // 2. Big Five
+      // 2. Big Five (resilience buffering: high stability / high agreeableness / mutual conscientiousness)
       const avgStab = (A.big5.stability + B.big5.stability) / 2;
       const avgAgree = (A.big5.agreeableness + B.big5.agreeableness) / 2;
       const avgConsc = (A.big5.conscientiousness + B.big5.conscientiousness) / 2;
       const openDiff = Math.abs(A.big5.openness - B.big5.openness) / 25;
-      const openAlign = 96 - openDiff * 11;
+      const openAlign = 96 - openDiff * 9;
       const stabBuffer = Math.max(A.big5.stability, B.big5.stability) >= 75 ? 5 : 0;
+      const agreeBuffer = Math.max(A.big5.agreeableness, B.big5.agreeableness) >= 75 ? 6 : 0;
+      const conscBuffer = Math.min(A.big5.conscientiousness, B.big5.conscientiousness) >= 65 ? 3 : 0;
       const doubleSharpPenalty = (A.map.b5_agree_1 >= 2.6 && B.map.b5_agree_1 >= 2.6) ? 8 : 0;
-      const big5Score = Math.round(clamp(avgStab * 0.30 + avgAgree * 0.26 + avgConsc * 0.24 + openAlign * 0.20 + stabBuffer - doubleSharpPenalty, 36, 98));
+      const big5Score = Math.round(clamp(avgStab * 0.28 + avgAgree * 0.26 + avgConsc * 0.24 + openAlign * 0.22 + stabBuffer + agreeBuffer + conscBuffer - doubleSharpPenalty, 36, 98));
 
-      // 3. Attachment
+      // 3. Attachment (quadrant dynamics + low-avoidance emotional responsiveness buffer)
       const pairAtt = [A.attachment.id, B.attachment.id].sort().join('+');
       const totalAnx = A.anx + B.anx, totalAvo = A.avo + B.avo;
       const chaseGap = Math.max(A.anx + B.avo, B.anx + A.avo);
@@ -901,9 +908,10 @@
         attDesc = '初期往往有很强的互补吸引力，但进入深度关系后容易触发“一方越想追着确认、另一方越感窒息想退后”的循环。';
         attAdvice = '破局核心在于“可预期的离开”：回避方主动报备“我累了需要独处2小时，但我很在乎你，8点回来找你”；焦虑方在拿到明确时间点后练习自我安抚。';
       } else if (pairAtt === 'anxious+anxious') {
-        attBase = 74 - Math.max(0, totalAnx - 4) * 3.5;
+        const lowAvoBonus = (totalAvo / 2 < 1.2) ? 5 : 0;
+        attBase = 74 - Math.max(0, totalAnx - 4) * 3.5 + lowAvoBonus;
         attTitle = '高浓度共振 · 双敏感深情型';
-        attDesc = '彼此非常懂对方渴望被重视的心情，情感投入深；但当双方同时陷入不安时，容易互相放大焦虑。';
+        attDesc = '彼此非常懂对方渴望被重视的心情，情感投入深且愿意承接彼此情绪；只需留意当双方同时陷入不安时，别互相放大焦虑。';
         attAdvice = '建立“先拥抱安抚、再谈事实”的机制，同时保留各自的社交圈与兴趣支点，不把全部安全感绑定在即时情绪上。';
       } else if (pairAtt === 'avoidant+avoidant') {
         attBase = 73 - Math.max(0, totalAvo - 4) * 3.5;
@@ -918,35 +926,56 @@
       }
       const attachmentScore = Math.round(clamp(attBase, 36, 98));
 
-      // 4. Conflict
+      // 4. Conflict (repair anchor buffer + mutual debrief willingness)
       const avgConfHealth = (A.conflictHealth + B.conflictHealth) / 2;
       const minConfHealth = Math.min(A.conflictHealth, B.conflictHealth);
+      const maxConfHealth = Math.max(A.conflictHealth, B.conflictHealth);
       const paceDiff = Math.abs(A.conflictPaceVal - B.conflictPaceVal);
-      const paceScore = 96 - paceDiff * 12;
+      const paceScore = 96 - paceDiff * 10;
       const doubleStubborn = (A.map.conf_rep_1 >= 2.6 && B.map.conf_rep_1 >= 2.6) ? 10 : 0;
-      const conflictScore = Math.round(clamp(avgConfHealth * 0.52 + minConfHealth * 0.18 + paceScore * 0.30 - doubleStubborn, 35, 98));
+      const bothDebrief = (mode === '72' && A.map.conf_review_2 <= 1.2 && B.map.conf_review_2 <= 1.2) || (mode === '36' && minConfHealth >= 50);
+      const repairBuffer = maxConfHealth >= 80 ? (bothDebrief ? 7 : 4) : 0;
+      const conflictScore = Math.round(clamp(avgConfHealth * 0.55 + minConfHealth * 0.15 + paceScore * 0.30 + repairBuffer - doubleStubborn, 35, 98));
 
-      // 5. Love Languages
+      // 5. Love Languages (companionship alignment vs expressive-style complementarity)
       const loveItems = qs.filter(q => q.dim === 'love');
-      const avgLoveDiff = avg(loveItems.map(q => Math.abs(A.map[q.key] - B.map[q.key])));
-      const loveScore = Math.round(clamp(97 - avgLoveDiff * 16.5, 40, 98));
+      const loveCompItems = loveItems.filter(q => COMPLEMENT_KEYS.has(q.key));
+      const loveAlignItems = loveItems.filter(q => !COMPLEMENT_KEYS.has(q.key));
+      const loveAlignScore = 97 - avg(loveAlignItems.map(q => Math.abs(A.map[q.key] - B.map[q.key]))) * 15;
+      const loveCompScore = loveCompItems.length
+        ? 96 - avg(loveCompItems.map(q => Math.max(0, Math.abs(A.map[q.key] - B.map[q.key]) - 1.8) * 10))
+        : loveAlignScore;
+      const loveScore = Math.round(clamp(loveAlignScore * 0.65 + loveCompScore * 0.35, 42, 98));
 
-      // 6. Family
+      // 6. Family (hard boundaries + exclude fam_expr_1 emotional background complementarity from penalty)
       const avgFamHealth = (A.familyBoundaryScore + B.familyBoundaryScore) / 2;
-      const famAlignItems = qs.filter(q => q.dim === 'family' && q.kind === 'align');
-      const famAlignScore = 96 - avg(famAlignItems.map(q => Math.abs(A.map[q.key] - B.map[q.key]))) * 15;
+      const famAlignItems = qs.filter(q => q.dim === 'family' && q.kind === 'align' && !COMPLEMENT_KEYS.has(q.key));
+      const famAlignScore = famAlignItems.length
+        ? 96 - avg(famAlignItems.map(q => Math.abs(A.map[q.key] - B.map[q.key]))) * 15
+        : avgFamHealth;
       const familyScore = Math.round(clamp(avgFamHealth * 0.55 + famAlignScore * 0.45, 36, 98));
 
-      // 7. Values & Daily Life
+      // 7. Values & Daily Life (hard consensus vs soft role-division complementarity)
       const valItems = qs.filter(q => q.dim === 'values');
-      const avgValDiff = avg(valItems.map(q => Math.abs(A.map[q.key] - B.map[q.key])));
-      const valuesScore = Math.round(clamp(98 - avgValDiff * 19, 35, 98));
+      const valSoftItems = valItems.filter(q => COMPLEMENT_KEYS.has(q.key));
+      const valHardItems = valItems.filter(q => !COMPLEMENT_KEYS.has(q.key));
+      const valHardScore = 98 - avg(valHardItems.map(q => Math.abs(A.map[q.key] - B.map[q.key]))) * 17.5;
+      const valSoftScore = valSoftItems.length
+        ? 96 - avg(valSoftItems.map(q => Math.max(0, Math.abs(A.map[q.key] - B.map[q.key]) - 1.2) * 10))
+        : valHardScore;
+      const valuesScore = Math.round(clamp(valHardScore * 0.88 + valSoftScore * 0.12, 35, 98));
 
-      // 8. Commitment & Reality
+      // 8. Commitment & Reality (hard timeline/kids consensus + career/life balance complementarity)
       const comHealthItems = qs.filter(q => q.dim === 'commitment' && q.kind === 'health');
       const comAlignItems = qs.filter(q => q.dim === 'commitment' && q.kind === 'align');
+      const comCompItems = comAlignItems.filter(q => COMPLEMENT_KEYS.has(q.key));
+      const comHardItems = comAlignItems.filter(q => !COMPLEMENT_KEYS.has(q.key));
       const avgComHealth = ((4 - avg([...comHealthItems.map(q => A.map[q.key]), ...comHealthItems.map(q => B.map[q.key])])) / 4) * 100;
-      const comAlignScore = 97 - avg(comAlignItems.map(q => Math.abs(A.map[q.key] - B.map[q.key]))) * 19;
+      const comHardScore = 97 - avg(comHardItems.map(q => Math.abs(A.map[q.key] - B.map[q.key]))) * 18;
+      const comCompScore = comCompItems.length
+        ? 96 - avg(comCompItems.map(q => Math.max(0, Math.abs(A.map[q.key] - B.map[q.key]) - 1.8) * 10))
+        : comHardScore;
+      const comAlignScore = comCompItems.length ? (comHardScore * 0.82 + comCompScore * 0.18) : comHardScore;
       const commitmentScore = Math.round(clamp(avgComHealth * 0.42 + comAlignScore * 0.58, 34, 98));
 
       const dimScores = { mbti: mbtiScore, big5: big5Score, attachment: attachmentScore, conflict: conflictScore, love: loveScore, family: familyScore, values: valuesScore, commitment: commitmentScore };
@@ -956,18 +985,18 @@
 
       let archetype;
       if (overall >= 84 && sustainabilityScore >= 80) archetype = { title: '同频共振的长期理想拍档', subtitle: '心动与底盘兼备，越相处越笃定的高契合组合', summary: '你们在情绪修复、长期蓝图与生活底色上都高度同频，既有轻松愉悦的相处感，也有面对现实考验的抗压韧性。' };
-      else if (chemistryScore - sustainabilityScore >= 10) archetype = { title: '高心动张力的成长磨合型', subtitle: '初期吸引力强，但长期稳定需要有意识对齐现实与冲突习惯', summary: `你们的相处火花（心动指数 ${chemistryScore}%）高于长期底盘（稳定指数 ${sustainabilityScore}%）。聊天和亲密感容易拉满，但进入长期生活后，在冲突节奏、现实规划或边界上需要提前建立共识。` };
+      else if (chemistryScore - sustainabilityScore >= 10) archetype = { title: '高心动张力的成长磨合型', subtitle: '初期吸引力强、互补亮眼，对齐现实与冲突节奏后越处越稳', summary: `你们的相处火花（心动指数 ${chemistryScore}%）高于长期底盘（稳定指数 ${sustainabilityScore}%）。聊天和亲密感容易拉满，也有不错的性格互补；进入长期生活后，把冲突冷静节奏、边界或未来步调提前对齐，幸福感会大幅跃升。` };
       else if (sustainabilityScore - chemistryScore >= 10) archetype = { title: '细水长流的稳健筑巢拍档', subtitle: '现实底盘扎实、三观靠谱，越往后走越显珍贵的组合', summary: `你们的长期稳定度（${sustainabilityScore}%）非常突出，在价值观、责任感与抗压底色上很扎实；平时可以多刻意制造一些仪式感与情绪回应，让安稳的关系持续保鲜。` };
-      else if (overall >= 72) archetype = { title: '互补平衡的共创伴侣', subtitle: '底色稳固、局部互补，越沟通越默契的组合', summary: '你们拥有良好的长期关系基础，彼此的差异更多带来视角互补而非根本冲突。针对下方标出的重点磨合项提前对齐，幸福感会非常稳健。' };
+      else if (overall >= 72) archetype = { title: '互补平衡的共创伴侣', subtitle: '底色稳固、局部互补，越沟通越默契的组合', summary: '你们拥有良好的长期关系基础，彼此的差异更多带来视角互补与缓冲而非根本冲突。针对下方标出的重点磨合项提前对齐，幸福感会非常稳健。' };
       else archetype = { title: '深度碰撞的课题伴侣', subtitle: '多个核心维度存在明显差异，建议带着报告深度坦诚聊一次', summary: '测试显示你们在依恋模式、冲突修复或核心现实议题上存在较显著的错位。这并非绝对否定，但意味着走入长期关系前，需要双方先看清差异、确认彼此是否愿意共同调整。' };
 
       const dimInsights = {
-        mbti: `双方为 ${A.mbti} × ${B.mbti}。` + (dSN <= 2 ? '在 S/N 沟通频道上高度同频，聊天容易接住彼此的关注点；' : '在务实细节(S)与抽象灵感(N)上视角不同，沟通时需互相翻译；') + (dTF >= 4.5 ? '在 T/F 上差异明显，倾诉委屈时切记先问“想被抱抱还是想听方案”。' : dJP >= 4.5 ? '在 J/P 生活节奏上差异较大，旅行或同居前建议提前商量“计划留白比例”。' : '在决策与生活节奏上整体兼容度良好。'),
-        big5: `情绪稳定度均值 ${Math.round(avgStab)}%，尽责靠谱度均值 ${Math.round(avgConsc)}%。` + (avgStab >= 70 ? '情绪抗压底盘较稳，不容易因小事陷入持续内耗；' : '至少一方在压力下容易敏感波动，遇到外界挫折时尤其需要另一方的情绪缓冲；') + (doubleSharpPenalty ? '注意：双方表达不满时都偏直接犀利，急躁时容易硬碰硬。' : avgConsc >= 70 ? '日常承诺兑现度高，容易积累踏实信任感。' : '日常小事偶有随性疏漏，建议用明确约定替代内心默默扣分。'),
+        mbti: `双方为 ${A.mbti} × ${B.mbti}。` + (dSN <= 2 ? '在 S/N 沟通频道上高度同频，聊天容易接住彼此的关注点；' : '在务实细节(S)与抽象灵感(N)上视角不同，沟通时需互相翻译；') + (dTF >= 4.5 ? '在 T/F 上差异明显，倾诉委屈时切记先问“想被抱抱还是想听方案”。' : dJP >= 4.5 ? '在 J/P 生活节奏上差异较大，旅行或同居前建议提前商量“计划留白比例”。' : '在决策与生活节奏上兼顾默契与良性互补。'),
+        big5: `情绪稳定度均值 ${Math.round(avgStab)}%，尽责靠谱度均值 ${Math.round(avgConsc)}%。` + (agreeBuffer ? '一方的高宜人度与宽容接纳为关系提供了宝贵缓冲垫；' : avgStab >= 70 ? '情绪抗压底盘较稳，不容易因小事陷入持续内耗；' : '至少一方在压力下容易敏感波动，遇到外界挫折时尤其需要另一方的情绪缓冲；') + (doubleSharpPenalty ? '注意：双方表达不满时都偏直接犀利，急躁时容易硬碰硬。' : avgConsc >= 70 ? '日常承诺兑现度高，容易积累踏实信任感。' : '日常小事偶有随性疏漏，建议用明确约定替代内心默默扣分。'),
         attachment: `${attTitle}。${attDesc}`,
-        conflict: `${A.name}偏「${A.conflictPace}」（修复健康度 ${A.conflictHealth}%），${B.name}偏「${B.conflictPace}」（修复健康度 ${B.conflictHealth}%）。` + (paceDiff >= 1.8 ? '你们最大的争执雷区在于“冷静节奏错位”：一个急着当下聊清，一个需要先暂停退回安全区；' : '两人在吵架后的处理节奏比较同步；') + (doubleStubborn ? '双方都较难先低头递台阶，容易冷战僵持，建议约定“24小时内必须破冰”。' : '至少一方具备良好的主动修复意愿，这是长期关系最宝贵的减震器。'),
-        love: `${A.name}最吃「${A.primaryLove}」，${B.name}最吃「${B.primaryLove}」。` + (Math.abs(A.map.love_time_1 - B.map.love_time_1) >= 2.4 ? '双方对日常“黏着陪伴 vs 松弛独立”的浓度需求差距较大，需要商定专属陪伴与独处配比。' : '日常陪伴浓度与亲密表达预期整体较为协调。'),
-        family: `${A.name}（${A.familyStyle}）× ${B.name}（${B.familyStyle}）。` + (A.map.fam_bound_1 >= 2.6 || B.map.fam_bound_1 >= 2.6 ? '至少一方容易在父母意见与伴侣间左右为难，进入长期关系前必须提前对齐“各自父母由各自出面沟通”的边界。' : '双方对小家庭独立边界都有较好意识，能大幅减少未来的家庭外部摩擦。'),
+        conflict: `${A.name}偏「${A.conflictPace}」（修复健康度 ${A.conflictHealth}%），${B.name}偏「${B.conflictPace}」（修复健康度 ${B.conflictHealth}%）。` + (paceDiff >= 1.8 ? '你们最大的争执雷区在于“冷静节奏错位”：一个急着当下聊清，一个需要先暂停退回安全区；' : '两人在吵架后的处理节奏比较同步；') + (doubleStubborn ? '双方都较难先低头递台阶，容易冷战僵持，建议约定“24小时内必须破冰”。' : repairBuffer >= 7 ? '一方具备极强的主动修复力且双方都愿意事后复盘，是很宝贵的长期减震器（注意别让单方长期独自承重）。' : '至少一方具备良好的主动修复意愿，这是长期关系最宝贵的减震器。'),
+        love: `${A.name}最吃「${A.primaryLove}」，${B.name}最吃「${B.primaryLove}」。` + (Math.abs(A.map.love_time_1 - B.map.love_time_1) >= 2.4 ? '双方对日常“黏着陪伴 vs 松弛独立”的浓度需求差距较大，需要商定专属陪伴与独处配比。' : '日常陪伴浓度与亲密表达预期整体较为协调，表达方式的差异反而容易形成互补。'),
+        family: `${A.name}（${A.familyStyle}）× ${B.name}（${B.familyStyle}）。` + (A.map.fam_bound_1 >= 2.6 || B.map.fam_bound_1 >= 2.6 ? '至少一方容易在父母意见与伴侣间左右为难，进入长期关系前必须提前对齐“各自父母由各自出面沟通”的边界。' : '双方对小家庭独立边界都有极佳共识，能大幅减少未来的家庭外部摩擦。'),
         values: `消费观：${A.valuesSummary.money} vs ${B.valuesSummary.money}；未来节奏：${A.valuesSummary.pace} vs ${B.valuesSummary.pace}` + (mode === '72' ? `；居家卫生：${A.valuesSummary.clean} vs ${B.valuesSummary.clean}。` : '。') + (Math.abs(A.map.val_money_1 - B.map.val_money_1) >= 2.4 ? '金钱消费与储蓄理念反差较大，建议未来采用“共同账户 + 各自自由支配金”的三账户制。' : '核心生活价值观底色相对接近。'),
         commitment: `婚恋节奏：${A.valuesSummary.timeline} vs ${B.valuesSummary.timeline}；生育期待：${A.valuesSummary.kids} vs ${B.valuesSummary.kids}。` + (Math.abs(A.map.com_kids_1 - B.map.com_kids_1) >= 2.4 ? '⚠ 双方在“是否要孩子”这一核心议题上存在明显分歧，强烈建议尽早坦诚深聊！' : Math.abs(A.map.com_time_1 - B.map.com_time_1) >= 2.4 ? '双方对推进关系/婚姻的时间预期不同，建议明确各自的时间底线。' : '在长期承诺与未来方向上基本同向。')
       };
@@ -1026,26 +1055,36 @@
         return { ...item, va, vb, diff, level, badge };
       });
 
-      // Question-level diffs (pctA/pctB in 0..100, normA/normB in 0..4)
+      // Question-level diffs: distinguish Core Alignment (sw), Healthy Complementarity (cw), and Real Friction (fw)
       const questionDiffs = qs.map((q, idx) => {
         const pctA = A.answers[idx], pctB = B.answers[idx], pctDiff = Math.abs(pctA - pctB);
         const va = pctA / 25, vb = pctB / 25, diff = pctDiff / 25;
-        let sw = 0, fw = 0;
+        const isCompTrait = COMPLEMENT_KEYS.has(q.key) || (q.dim === 'mbti' && q.sub !== 'SN');
+        let sw = 0, cw = 0, fw = 0;
         if (q.kind === 'health') {
           if (va <= 1.4 && vb <= 1.4) sw = 10 - (va + vb);
-          if (va >= 2.4 || vb >= 2.4) fw = va + vb + diff * 1.2;
+          if (q.key === 'b5_agree_2' && Math.min(va, vb) <= 0.8 && Math.max(va, vb) >= 2.2) {
+            cw = 8.2;
+          } else if (va >= 2.4 || vb >= 2.4) {
+            fw = va + vb + diff * 1.1;
+          }
         } else if (q.kind === 'attach') {
           if (va <= 1.4 && vb <= 1.4) sw = 9 - (va + vb);
-          if (diff >= 1.6) fw = diff * 2.3 + Math.max(va, vb);
+          if (diff >= 1.6) fw = diff * 2.2 + Math.max(va, vb);
           else if (va >= 2.4 && vb >= 2.4) fw = va + vb;
+        } else if (isCompTrait) {
+          if (diff <= 0.9) sw = 8.5 - diff * 2.5;
+          if (pctDiff >= 25 && pctDiff <= 75) cw = 9 - Math.abs(pctDiff - 48) * 0.08;
+          else if (pctDiff > 82) fw = diff * 2.0;
         } else {
           if (diff <= 1.2) sw = 9.5 - diff * 3;
           if (diff >= 1.6) fw = diff * 2.5 + ((q.dim === 'values' || q.dim === 'commitment') ? 2.5 : 0);
         }
-        return { q, idx, va: pctA, vb: pctB, diff: pctDiff, sw, fw };
+        return { q, idx, va: pctA, vb: pctB, diff: pctDiff, sw, cw, fw };
       });
       const topN = mode === '72' ? 5 : 4;
       const topStrengths = [...questionDiffs].filter(x => x.sw > 0).sort((x, y) => y.sw - x.sw).slice(0, topN);
+      const topComplements = [...questionDiffs].filter(x => x.cw > 0).sort((x, y) => y.cw - x.cw).slice(0, 4);
       const topFrictions = [...questionDiffs].filter(x => x.fw > 0).sort((x, y) => y.fw - x.fw).slice(0, topN);
 
       const prompts = [];
@@ -1054,7 +1093,7 @@
       if (topFrictions.length > 0) prompts.push({ tag: `高频磨合预警 · ${topFrictions[0].q.topic}`, q: `在「${topFrictions[0].q.topic}」这件事上，${A.name}${describePos(topFrictions[0].q, topFrictions[0].va)}，${B.name}${describePos(topFrictions[0].q, topFrictions[0].vb)}。以后卡住时，想立下什么“专属相处暗号”？` });
       prompts.push({ tag: '依恋与脆弱时刻', q: `当你特别委屈、焦虑或想一个人躲起来的时候，对方做哪一件具体的小事最能让你瞬间觉得“原来我在你这里是安全的”？` });
 
-      return { mode, totalQuestions: qs.length, A, B, overall, chemistryScore, sustainabilityScore, dimScores, dimInsights, archetype, attDynamic: { title: attTitle, desc: attDesc, advice: attAdvice }, conflictScript, dealbreakers, topStrengths, topFrictions, prompts: prompts.slice(0, 3), questionDiffs };
+      return { mode, totalQuestions: qs.length, A, B, overall, chemistryScore, sustainabilityScore, dimScores, dimInsights, archetype, attDynamic: { title: attTitle, desc: attDesc, advice: attAdvice }, conflictScript, dealbreakers, topStrengths, topComplements, topFrictions, prompts: prompts.slice(0, 3), questionDiffs };
     }
 
     // =========================================================================
@@ -1765,7 +1804,7 @@
 
     function renderReport() {
       const r = state.reportData;
-      const { mode, totalQuestions, A, B, overall, chemistryScore, sustainabilityScore, dimScores, dimInsights, archetype, attDynamic, conflictScript, dealbreakers, topStrengths, topFrictions, prompts, questionDiffs } = r;
+      const { mode, totalQuestions, A, B, overall, chemistryScore, sustainabilityScore, dimScores, dimInsights, archetype, attDynamic, conflictScript, dealbreakers, topStrengths, topComplements = [], topFrictions, prompts, questionDiffs } = r;
       const aiPreview = state.showAiPreview ? buildAIPrompt(r, state.aiPreset) : '';
 
       return `
@@ -1966,7 +2005,7 @@
             </section>
 
             <section class="card stack-sm">
-              <h3 class="title-sm" style="color:var(--amber);">▲ 最值得提前对齐的 ${topFrictions.length} 个差异点</h3>
+              <h3 class="title-sm" style="color:var(--amber);">▲ 最值得提前对齐的 ${topFrictions.length} 个核心磨合点</h3>
               ${topFrictions.map(item => `
                 <div class="sub-box stack-xs text-xs">
                   <strong>${item.q.topic}</strong>
@@ -1975,6 +2014,23 @@
               `).join('')}
             </section>
           </div>
+
+          ${topComplements.length > 0 ? `
+            <section class="card stack-sm">
+              <div class="row-between">
+                <h3 class="title-sm" style="color:var(--accent);">◈ 差异反而加分 · 你们的 ${topComplements.length} 个良性互补与缓冲亮点</h3>
+                <span class="text-xs muted">不按“越像越好”扣分，属于彼此照亮与缓冲的差异</span>
+              </div>
+              <div class="grid-2" style="gap:10px;">
+                ${topComplements.map(item => `
+                  <div class="sub-box stack-xs text-xs">
+                    <strong>${item.q.topic}</strong>
+                    <p class="muted">${escapeHtml(A.name)}${describePos(item.q, item.va)}，${escapeHtml(B.name)}${describePos(item.q, item.vb)}（跨度互补 ${item.diff}%）。</p>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          ` : ''}
 
           <section class="card stack-md">
             <div class="grid-2">
